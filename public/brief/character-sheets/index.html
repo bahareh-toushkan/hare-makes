@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">   <!-- 의뢰인에게 링크로만 보내는 페이지. 검색에 안 잡히게 -->
+<title>Character and location reference sheets | hare makes</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+/* haremakes.com 브랜드 토큰 (src/styles/global.css와 같은 값). 이 페이지는 사이트 빌드 밖의 독립 HTML이라 값을 복사해 둔다. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0b0c; --surface: #141414; --fg: #f4f4f4; --muted: #a8a8a8;
+  --line: #262626; --accent: #ff5a36; --accent-fg: #000; --code-bg: #101011; --mark: #4a2a20;
+  --font-body: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
+  --font-head: var(--font-body);
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { margin: 0; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; }
+h1, h2 { font-family: var(--font-head); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; font-weight: 600; }
+h2 { font-size: 1.25rem; font-weight: 600; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; }
+header, section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tag { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); letter-spacing: 0.04em; }
+ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; }
+td.fill { color: var(--muted); font-style: italic; }
+.prompt { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.bar span { font-size: 0.85rem; color: var(--muted); }
+button.copy { font: 500 0.85rem var(--font-body); background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+button.copy:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+pre { margin: 0; padding: 14px; background: var(--code-bg); font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 2px; }
+.note { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--muted); }
+
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; font-weight: 700; letter-spacing: 0.02em; }
+.brand svg { color: var(--accent); }
+.brand:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1 { font-weight: 800; letter-spacing: -0.01em; }
+h2 { font-weight: 700; }
+.tag { color: var(--accent); }
+mark { color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="brand" href="/" aria-label="hare makes home">
+    <svg viewBox="330 151 415 695" width="14" height="24" aria-hidden="true" focusable="false"><g fill="currentColor" transform="translate(10 -9)"><rect x="320" y="160" width="110" height="430" rx="55"/><rect x="508" y="232" width="110" height="404" rx="55" transform="rotate(6 563 636)"/><polygon points="356,468 356,820 700,644" stroke="currentColor" stroke-width="72" stroke-linejoin="round"/></g></svg>
+    <span>hare makes</span>
+  </a>
+  <header>
+    <span class="tag">BEFORE ANY VIDEO IS MADE</span>
+    <h1>Character and location reference sheets</h1>
+    <p class="lead">Please create these sheets for every actor and every outfit, from the same base photo you already have. Once you approve a sheet, every video shot is matched to it, so the face, age and colors come out the way you want from the first take.</p>
+  </header>
+
+  <section>
+    <h2>What to send for each actor and outfit</h2>
+    <div class="scroll">
+      <table>
+        <tr><th>Item</th><th>What it is</th><th>Why it matters</th></tr>
+        <tr><td>A</td><td>Character fact card (text)</td><td>Fixes age, height, skin brightness and color names in words and numbers</td></tr>
+        <tr><td>B</td><td>Clean turnaround sheet, no text</td><td>Goes straight into the video model as the reference</td></tr>
+        <tr><td>C</td><td>Design sheet with expressions, costume parts and palette</td><td>The document people check against</td></tr>
+        <tr><td>D</td><td>Single portraits by angle</td><td>Larger face for close-up shots</td></tr>
+        <tr><td>E</td><td>Location design sheet</td><td>Fixes the place and the time of day</td></tr>
+      </table>
+    </div>
+    <ul>
+      <li>2K resolution or higher. Sheets in 16:9 landscape.</li>
+      <li>For B and D: white or light grey background and soft, even light, so colors are not shifted by the lighting.</li>
+      <li>Make all sheets of one actor from the same base photo.</li>
+      <li>When a result is right, mark it "final". After that, only that image is the standard.</li>
+      <li>In every prompt, replace the parts in <mark>[SQUARE BRACKETS]</mark>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="tag">A</span>
+    <h2>Character fact card</h2>
+    <p>Not a prompt. Please fill in one card per character.</p>
+    <div class="scroll">
+      <table>
+        <tr><th>Field</th><th>Example</th><th>Your value</th></tr>
+        <tr><td>Name and role</td><td>Satiya, heroine</td><td class="fill">fill in</td></tr>
+        <tr><td>Age</td><td>18</td><td class="fill">fill in</td></tr>
+        <tr><td>How the age should read</td><td>Youthful, fresh face, soft cheeks</td><td class="fill">fill in</td></tr>
+        <tr><td>Height</td><td>165 cm</td><td class="fill">fill in</td></tr>
+        <tr><td>Skin brightness</td><td>Bright, luminous, little redness</td><td class="fill">fill in</td></tr>
+        <tr><td>Hair</td><td>Black, loose waves, to mid-back, half-up</td><td class="fill">fill in</td></tr>
+        <tr><td>Eyes and eyebrows</td><td>Large brown eyes, thick but soft straight brows</td><td class="fill">fill in</td></tr>
+        <tr><td>Outfit colors with HEX</td><td>Jacket ivory #EDE3D0, ribbon grey-blue #7F93A8</td><td class="fill">fill in</td></tr>
+        <tr><td>Must never change</td><td>Long ribbon, pearl earrings, no hair ribbon</td><td class="fill">fill in</td></tr>
+        <tr><td>May change</td><td>Expression, pose</td><td class="fill">fill in</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <span class="tag">B</span>
+    <h2>Clean turnaround sheet</h2>
+    <p>Attach the base photo. Nine views, no text on the image.</p>
+    <div class="prompt"><div class="bar"><span>Prompt B</span><button class="copy" type="button" id="copy-b">Copy</button></div>
+<pre id="p-b">Using the attached photo as the only identity reference, create a clean character reference sheet of this exact same person. Do not redesign the face.
+
+Character: [NAME], a [AGE]-year-old [woman/man/girl/boy]. She must look exactly [AGE] years old: youthful, fresh face, soft cheeks, no signs of an older age. Skin: [bright, luminous fair skin / other], evenly and brightly lit.
+Hair: [color, length, texture, how it is tied, any ribbon or ornament].
+Outfit: [each garment with its color and fabric], [accessories], [shoes].
+
+Layout, 16:9, pure white background:
+- Left half: three full-body views standing straight in a neutral pose, arms relaxed at the sides, same scale, feet on the same floor line: FRONT view, SIDE view (left profile), BACK view.
+- Right half, top row: three head-and-shoulders close-ups: FRONT, THREE-QUARTER, SIDE PROFILE.
+- Right half, bottom row: BACK OF THE HEAD showing the hairstyle, a gentle closed-mouth SMILE, and a calm NEUTRAL expression.
+
+The face, age, hairstyle, skin tone, and every costume detail, color, pattern and accessory must be identical in all nine views. Flat, soft, even studio lighting with no colored light and no strong shadows, so the colors are true. Photorealistic, sharp focus, high detail on face and fabric.
+No text, no labels, no numbers, no watermark, no props, no background objects.</pre></div>
+  </section>
+
+  <section>
+    <span class="tag">C</span>
+    <h2>Design sheet</h2>
+    <p>Attach the base photo. Turnaround with height chart, face angles, expressions, costume parts, palette and name card.</p>
+    <div class="prompt"><div class="bar"><span>Prompt C</span><button class="copy" type="button" id="copy-c">Copy</button></div>
+<pre id="p-c">Using the attached photo as the only identity reference, create a professional character design sheet of this exact same person, in the style of a film costume and character bible. Do not redesign the face.
+
+Character: [NAME], [ROLE], a [AGE]-year-old [woman/man/girl/boy] who clearly looks [AGE]. Height [HEIGHT] cm. Skin: [tone and brightness]. Hair: [details]. Outfit: [each garment, color, fabric, pattern], [accessories], [shoes].
+
+Layout, 16:9, light grey-white background, thin panel borders:
+1. Far left: one large full-body hero pose, front view.
+2. Top center: a five-view full-body turnaround at the same scale against a height chart with horizontal lines and a "[HEIGHT]cm" mark: front, three-quarter front, side, three-quarter back, back.
+3. Center, two rows of five head shots with bare shoulders or a plain white top so the face is clear:
+   Row 1 angles: front, three-quarter, side profile, looking down, eyes closed.
+   Row 2 expressions: neutral, gentle smile, quiet surprise, sadness with wet eyes, speaking with the mouth slightly open.
+4. Top right: one cinematic close-up portrait in the outfit.
+5. Right side grid: each costume piece shown separately and flat (outer garment, inner garment, lower garment, shoes), each accessory separately, two fabric texture swatches, and the hairstyle from behind.
+6. Bottom right: a color palette strip of [5] swatches labeled [color names].
+7. A small name card that reads "[NAME]" with the subtitle "[ROLE]".
+
+The face, age, hairstyle and skin tone must be identical in every panel. Soft, even, neutral lighting with true colors. Photorealistic, sharp, high detail.
+The only text allowed is the name card, the height mark and the palette labels, spelled exactly as given.</pre></div>
+  </section>
+
+  <section>
+    <span class="tag">D</span>
+    <h2>Single portraits by angle</h2>
+    <p>Attach your approved sheet B. Run once per angle. The face comes out much larger than on a sheet.</p>
+    <div class="prompt"><div class="bar"><span>Prompt D</span><button class="copy" type="button" id="copy-d">Copy</button></div>
+<pre id="p-d">Using the attached reference sheet as the identity reference, create one single portrait of this exact same person, [NAME], [AGE] years old and clearly looking [AGE].
+View: [FRONT / THREE-QUARTER facing left / THREE-QUARTER facing right / LEFT PROFILE / RIGHT PROFILE / BACK OF HEAD].
+Framing: head and shoulders, 3:4 portrait. Expression: [neutral, lips closed].
+Same face, same age, same bright skin tone, same hairstyle, same outfit and accessories as the reference. Plain light grey background, soft even studio lighting, true colors, photorealistic, sharp focus on the eyes. No text, no watermark.</pre></div>
+  </section>
+
+  <section>
+    <span class="tag">C-2</span>
+    <h2>Same actor, different outfit, age or state</h2>
+    <p>Attach your approved sheet B. Use this each time the character's look changes.</p>
+    <div class="prompt"><div class="bar"><span>Prompt C-2</span><button class="copy" type="button" id="copy-c2">Copy</button></div>
+<pre id="p-c2">Using the attached reference sheet as the identity reference, create a new character reference sheet of this exact same person with the same face.
+Change only: [new outfit, described piece by piece with colors] / [age: the same person at age X, clearly looking X] / [state: tired, travel-worn, hair loose].
+Keep unchanged: face shape, eyes, eyebrows, nose, lips, skin tone, [hair color].
+Use the same nine-view layout as the reference sheet: three full-body views (front, side, back) and six close-ups (front, three-quarter, profile, back of head, smile, neutral). Pure white background, soft even lighting, true colors, photorealistic. No text, no watermark.</pre></div>
+  </section>
+
+  <section>
+    <span class="tag">E</span>
+    <h2>Location design sheet</h2>
+    <p>Attach a photo of the place if you have one. It also works from the description alone.</p>
+    <div class="prompt"><div class="bar"><span>Prompt E</span><button class="copy" type="button" id="copy-e">Copy</button></div>
+<pre id="p-e">Create a film location design sheet for [LOCATION NAME]: [what it is, era, country or culture, materials, main structures, ground, surrounding nature].
+
+Layout, 16:9, light grey background, thin panel borders:
+1. Large top-left panel: wide establishing shot of the whole location at [MAIN TIME OF DAY], eye level.
+2. Top-right panel: the reverse angle, looking the opposite way from the same spot.
+3. Middle row, three panels: a high three-quarter aerial view showing the full layout; a simple top-down floor plan of the same layout with the main structures marked by letters A, B, C; one medium view of the spot where actors will stand and talk.
+4. Bottom row, four panels: the same establishing view at dawn, noon, golden-hour sunset and night, with identical geometry and only the light changing.
+5. Right column: five key props or surface details shown separately (for example [door, wall texture, jars, lantern, banner]), and a color palette strip of five swatches.
+
+The architecture, layout and props must be identical in every panel. No people, no animals. Photorealistic, cinematic, natural colors, high detail.
+The only text allowed is the letters A, B, C on the floor plan. No other text, no watermark.</pre></div>
+  </section>
+
+  <section>
+    <h2>One line to add when something is off</h2>
+    <p>Paste the matching line at the end of any prompt above.</p>
+    <div class="prompt"><div class="bar"><span>She should look younger</span><button class="copy" type="button" id="copy-f1">Copy</button></div>
+<pre id="p-f1">She is 18 years old and must clearly look 18: youthful, fresh, soft round cheeks, smooth forehead, bright clear eyes. Not in her mid or late twenties.</pre></div>
+    <div class="prompt"><div class="bar"><span>It should be brighter</span><button class="copy" type="button" id="copy-f2">Copy</button></div>
+<pre id="p-f2">Bright, luminous, evenly lit skin. Lift the exposure on the face. No heavy shadows, no dark or orange color cast.</pre></div>
+    <div class="prompt"><div class="bar"><span>The face changed</span><button class="copy" type="button" id="copy-f3">Copy</button></div>
+<pre id="p-f3">Do not redesign the face. Match the eyes, eyebrows, nose, lips and face shape of the reference exactly.</pre></div>
+    <div class="prompt"><div class="bar"><span>The colors changed</span><button class="copy" type="button" id="copy-f4">Copy</button></div>
+<pre id="p-f4">Match the garment colors of the reference exactly: [color name] [HEX].</pre></div>
+    <p class="note">A sheet with many panels makes each face small. That is why the single portraits (D) matter most for close-up shots.</p>
+  </section>
+</div>
+
+<script>
+document.querySelectorAll("button.copy").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var pre = btn.closest(".prompt").querySelector("pre");
+    var done = function (label) { btn.textContent = label; setTimeout(function () { btn.textContent = "Copy"; }, 1600); };
+    var selectText = function () {
+      var r = document.createRange(); r.selectNodeContents(pre);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      done("Selected, now copy");
+    };
+    try {
+      navigator.clipboard.writeText(pre.textContent).then(function () { done("Copied"); }, selectText);
+    } catch (e) { selectText(); }
+  });
+});
+</script>
+</body>
+</html>
