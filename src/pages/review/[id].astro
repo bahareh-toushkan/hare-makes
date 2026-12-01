@@ -1,0 +1,440 @@
+---
+// 의뢰인 확인 페이지 (/review/<프로젝트>-<무작위 8자리>/). 한국어·페르시아어.
+// - 이 저장소는 공개라서 여기에는 빈 틀과 화면 문구만 있다. 현황·영상·기록은 비밀번호를 확인한 뒤 API(review-api/)에서 받는다.
+// - 링크 받은 사람만: noindex, 메뉴·sitemap에 없음, robots.txt에서 /review/ 제외, 사이트 어디에서도 링크하지 않는다.
+// - 새 프로젝트: src/data/review.json의 pages에 한 줄 추가. 갱신 방법은 review-api/README.md.
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '@fontsource/vazirmatn/arabic-400.css';
+import '@fontsource/vazirmatn/arabic-700.css';
+import '../../styles/global.css';
+import Mark from '../../components/Mark.astro';
+import review from '../../data/review.json';
+import { asset } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return review.pages.map(id => ({ params: { id } }));
+}
+const { id } = Astro.params;
+const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로컬에서는 review-api의 `npm run dev`
+---
+<!doctype html>
+<html lang="ko" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#0b0b0c" />
+  <meta name="color-scheme" content="dark" />
+  <title>hare makes</title>
+  <link rel="icon" href={asset('favicon.svg')} type="image/svg+xml" />
+</head>
+<body>
+  <div class="rv" id="rv" data-project={id} data-api={api}>
+    <header class="rv-top">
+      <span class="rv-brand" dir="ltr"><Mark size={22} /><span>hare makes</span></span>
+      <div class="rv-lang" role="group">
+        <button type="button" data-lang="ko" lang="ko">한국어</button>
+        <button type="button" data-lang="fa" lang="fa">فارسی</button>
+      </div>
+    </header>
+    <main id="rv-main" aria-live="polite"></main>
+    <noscript>
+      <p>이 페이지는 자바스크립트가 켜져 있어야 열립니다.</p>
+      <p lang="fa" dir="rtl">برای باز شدن این صفحه باید جاوااسکریپت روشن باشد.</p>
+    </noscript>
+  </div>
+
+  <style is:global>
+    .rv { width: min(100% - 2 * var(--gutter), 720px); margin-inline: auto; padding-block: 18px 64px;
+      --ok: #4ade80; --wait: #fbbf24; --work: #7cc4ff; }
+    html[lang='fa'] body { font-family: 'Vazirmatn', var(--font-body); word-break: normal; line-height: 1.9; }
+    .rv h1, .rv h2, .rv h3 { font-family: inherit; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
+    .rv h1 { font-size: clamp(1.5rem, 5vw, 2rem); }
+    .rv h2 { font-size: 1.15rem; margin-block: 40px 14px; }
+    .rv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 6px 26px; }
+    .rv-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-family: var(--font-body); }
+    .rv-brand .mark { color: var(--accent); }
+    .rv-lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+    .rv-lang button { font: inherit; font-size: .9rem; min-height: 40px; padding: 0 14px; background: none; color: var(--muted); border: 0; cursor: pointer; }
+    .rv-lang button[lang='fa'] { font-family: 'Vazirmatn', var(--font-body); }
+    .rv-lang button[lang='ko'] { font-family: var(--font-body); }
+    .rv-lang button[aria-pressed='true'] { background: var(--fg); color: var(--bg); font-weight: 700; }
+    .rv .muted { color: var(--muted); }
+    .rv .small { font-size: .9rem; }
+
+    .rv-btn { font: inherit; font-weight: 700; min-height: 48px; padding: 0 20px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+    .rv-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .rv-btn.link { min-height: 40px; border: 0; background: none; color: var(--muted); padding: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: 400; }
+    .rv-btn:disabled { opacity: .55; cursor: default; }
+    .rv input[type='password'], .rv textarea { font: inherit; width: 100%; background: var(--surface); color: var(--fg); border: 1px solid #3a3a3a; border-radius: 10px; padding: 12px 14px; }
+    .rv input[type='password'] { min-height: 48px; font-size: 1.05rem; }
+    .rv textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
+    .rv label { display: block; font-weight: 700; margin-block-end: 8px; }
+    .rv .err { color: #ff8f78; }
+    .rv .done { color: var(--ok); }
+
+    .rv-lock { display: grid; gap: 16px; padding-block-start: 8vh; max-width: 420px; }
+    .rv-lock form { display: grid; gap: 12px; }
+
+    .rv-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-block-start: 22px; }
+    .rv-sum div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+    .rv-sum b { display: block; font-size: 1.6rem; line-height: 1.2; }
+    .rv-sum span { color: var(--muted); font-size: .9rem; }
+    @media (max-width: 560px) {   /* 휴대폰: 세 칸을 한 줄씩, 숫자를 글 옆에 */
+      .rv-sum { grid-template-columns: 1fr; gap: 6px; }
+      .rv-sum div { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; }
+      .rv-sum b { font-size: 1.3rem; }
+    }
+    .rv-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin-block-start: 14px; }
+    .rv-bar i { display: block; height: 100%; background: var(--ok); }
+    .rv-next { margin-block-start: 14px; border: 1px solid var(--accent); border-radius: var(--radius); padding: 14px 16px; }
+    .rv-next b { color: var(--accent); }
+
+    .rv-eps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .rv-ep { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .rv-ep.is-review { border-color: var(--accent); }
+    .rv-ep summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 10px 16px; cursor: pointer; list-style: none; }
+    .rv-ep summary::-webkit-details-marker { display: none; }
+    .rv-ep summary .name { font-weight: 700; }
+    .rv-ep summary .name::before { content: '+'; display: inline-block; width: 1.1em; color: var(--muted); font-weight: 400; }
+    .rv-ep[open] summary .name::before { content: '−'; }
+    .rv-ep .body { padding: 4px 16px 18px; display: grid; gap: 14px; }
+    .rv-chip { flex: none; font-size: .85rem; font-weight: 700; padding: 3px 12px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+    .rv-chip.storyboard { color: var(--muted); }
+    .rv-chip.production { color: var(--work); }
+    .rv-chip.review { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+    .rv-chip.revising { color: var(--wait); }
+    .rv-chip.approved { color: var(--ok); }
+    .rv-ep video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
+    .rv-meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; font-size: .95rem; }
+    .rv-meta dt { color: var(--muted); }
+    .rv-meta dd { margin: 0; }
+    .rv-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .rv-actions .rv-btn { flex: 1 1 140px; }
+    .rv-panel { display: grid; gap: 12px; border-block-start: 1px solid var(--line); padding-block-start: 14px; }
+    .rv-quote { border-inline-start: 3px solid var(--line); padding-inline-start: 12px; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
+    .rv-old { border-block-start: 1px solid var(--line); padding-block-start: 12px; display: grid; gap: 10px; }
+    .rv-old h3 { font-size: .95rem; color: var(--muted); }
+
+    .rv-log { list-style: none; margin: 0; padding: 0; border-inline-start: 2px solid var(--line); display: grid; gap: 16px; }
+    .rv-log li { padding-inline-start: 16px; position: relative; }
+    .rv-log li::before { content: ''; position: absolute; inset-inline-start: -6px; top: .6em; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+    .rv-log li.approved::before { background: var(--ok); }
+    .rv-log li.revision_requested::before { background: var(--wait); }
+    .rv-log li.delivered::before { background: var(--accent); }
+    .rv-log time { display: block; color: var(--muted); font-size: .85rem; }
+    .rv-foot { margin-block-start: 44px; padding-block-start: 18px; border-block-start: 1px solid var(--line); display: grid; gap: 10px; justify-items: start; }
+  </style>
+
+  <script>
+    type Lang = 'ko' | 'fa';
+    type L = { ko: string; fa: string };
+
+    // 화면 문구. {a} 같은 자리는 fmt()가 채운다.
+    const T: Record<string, L> = {
+      pageTitle: { ko: '확인 페이지', fa: 'صفحه‌ی بازبینی' },
+      lockLead: { ko: '의뢰인 전용 페이지입니다. 받으신 비밀번호를 입력해 주세요.', fa: 'این صفحه فقط برای سفارش‌دهنده است. رمز عبوری را که دریافت کرده‌اید وارد کنید.' },
+      password: { ko: '비밀번호', fa: 'رمز عبور' },
+      open: { ko: '열기', fa: 'ورود' },
+      wrong: { ko: '비밀번호가 맞지 않습니다.', fa: 'رمز عبور درست نیست.' },
+      tooMany: { ko: '여러 번 틀렸습니다. 15분 뒤에 다시 시도해 주세요.', fa: 'چند بار اشتباه وارد شد. لطفاً ۱۵ دقیقه‌ی دیگر دوباره امتحان کنید.' },
+      network: { ko: '연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.', fa: 'اتصال برقرار نشد. کمی بعد دوباره امتحان کنید.' },
+      notReady: { ko: '페이지를 준비하고 있습니다.', fa: 'صفحه در حال آماده‌سازی است.' },
+      loading: { ko: '불러오는 중…', fa: 'در حال بارگذاری…' },
+      overview: { ko: '전체 현황', fa: 'وضعیت کلی' },
+      sumApproved: { ko: '승인 (전체 {t}편)', fa: 'تأییدشده (از {t} قسمت)' },
+      sumReview: { ko: '확인 대기', fa: 'در انتظار بازبینی شما' },
+      sumWork: { ko: '제작·수정 중', fa: 'در حال ساخت یا اصلاح' },
+      nextLead: { ko: '확인해 주실 영상이 있습니다', fa: 'ویدیویی منتظر بازبینی شماست' },
+      nextLine: { ko: '{ep} — 검수 마감 {d}', fa: '{ep} — مهلت بازبینی: {d}' },
+      episodes: { ko: '화별 영상과 확인', fa: 'قسمت‌ها و بازبینی' },
+      timeline: { ko: '제작 기록', fa: 'روند کار' },
+      st_storyboard: { ko: '스토리보드 대기', fa: 'در انتظار استوری‌بورد' },
+      st_production: { ko: '제작 중', fa: 'در حال ساخت' },
+      st_review: { ko: '확인 대기', fa: 'در انتظار بازبینی' },
+      st_revising: { ko: '수정 중', fa: 'در حال اصلاح' },
+      st_approved: { ko: '승인', fa: 'تأیید شده' },
+      notDelivered: { ko: '아직 납품 전입니다.', fa: 'هنوز تحویل نشده است.' },
+      delivery: { ko: '{n}차 납품', fa: 'تحویل {n}' },
+      deliveredAt: { ko: '납품일', fa: 'تاریخ تحویل' },
+      deadline: { ko: '검수 마감', fa: 'مهلت بازبینی' },
+      remain: { ko: '{d}일 {h}시간 남음', fa: '{d} روز و {h} ساعت مانده' },
+      remainH: { ko: '{h}시간 남음', fa: '{h} ساعت مانده' },
+      revisions: { ko: '무상 수정', fa: 'اصلاح رایگان' },
+      revisionsUsed: { ko: '{f}회 중 {u}회 사용', fa: '{u} بار از {f} بار استفاده شده' },
+      approvedAt: { ko: '승인일', fa: 'تاریخ تأیید' },
+      deemed: { ko: '검수 기간 안에 답이 없어 승인으로 처리되었습니다.', fa: 'در مهلت بازبینی پاسخی ثبت نشد؛ این قسمت تأییدشده محسوب می‌شود.' },
+      revisingNote: { ko: '요청하신 내용을 고치고 있습니다. 다시 납품되면 이 자리에 올라옵니다.', fa: 'موارد درخواستی در حال اصلاح است. نسخه‌ی جدید همین‌جا قرار می‌گیرد.' },
+      approve: { ko: '승인', fa: 'تأیید می‌کنم' },
+      revise: { ko: '수정 요청', fa: 'درخواست اصلاح' },
+      approveAsk: { ko: '이 화를 승인합니다. 승인한 뒤에는 되돌릴 수 없습니다.', fa: 'این قسمت را تأیید می‌کنید. بعد از تأیید، امکان بازگشت نیست.' },
+      approveNote: { ko: '남기실 말 (선택)', fa: 'یادداشت (اختیاری)' },
+      approveGo: { ko: '승인 확정', fa: 'تأیید نهایی' },
+      cancel: { ko: '취소', fa: 'انصراف' },
+      reviseLabel: { ko: '고칠 부분을 한 번에 모아서 적어 주세요', fa: 'همه‌ی موارد اصلاحی را یک‌جا بنویسید' },
+      reviseHint: { ko: '예: 0:42 대사 소리가 작습니다', fa: 'مثلاً: ۰:۴۲ صدای دیالوگ کم است' },
+      reviseCount: { ko: '이번 요청은 무상 수정 {f}회 중 {n}회째입니다. 보낸 뒤에는 고칠 수 없습니다.', fa: 'این درخواست، اصلاح رایگانِ شماره‌ی {n} از {f} است. بعد از ارسال قابل ویرایش نیست.' },
+      reviseOver: { ko: '무상 수정 {f}회를 모두 사용했습니다. 이번 요청은 추가 수정이며 비용은 따로 협의합니다.', fa: 'هر {f} اصلاح رایگان استفاده شده است. این درخواست «اصلاح اضافه» است و هزینه‌ی آن جداگانه توافق می‌شود.' },
+      reviseGo: { ko: '수정 요청 보내기', fa: 'ارسال درخواست اصلاح' },
+      reviseEmpty: { ko: '고칠 내용을 적어 주세요.', fa: 'لطفاً موارد اصلاحی را بنویسید.' },
+      sending: { ko: '기록하는 중…', fa: 'در حال ثبت…' },
+      savedApprove: { ko: '승인이 기록되었습니다.', fa: 'تأیید شما ثبت شد.' },
+      savedRevise: { ko: '수정 요청이 기록되었습니다.', fa: 'درخواست اصلاح ثبت شد.' },
+      conflict: { ko: '이미 답하셨거나 검수 기간이 지났습니다. 최신 상태를 다시 불러왔습니다.', fa: 'قبلاً پاسخ داده‌اید یا مهلت بازبینی تمام شده است. آخرین وضعیت دوباره بارگذاری شد.' },
+      yourRequest: { ko: '수정 요청 내용', fa: 'متن درخواست اصلاح' },
+      yourNote: { ko: '남기신 말', fa: 'یادداشت شما' },
+      uncounted: { ko: '이 수정은 횟수에 넣지 않습니다.', fa: 'این اصلاح در شمارش حساب نمی‌شود.' },
+      older: { ko: '이전 납품', fa: 'تحویل‌های قبلی' },
+      ev_delivered: { ko: '{ep} — {n}차 납품', fa: '{ep} — تحویل {n}' },
+      ev_approved: { ko: '{ep} — 승인', fa: '{ep} — تأیید شد' },
+      ev_revision_requested: { ko: '{ep} — 수정 요청', fa: '{ep} — درخواست اصلاح' },
+      ev_deemed: { ko: '{ep} — 승인으로 처리 (검수 기간 종료)', fa: '{ep} — تأییدشده محسوب شد (پایان مهلت بازبینی)' },
+      noLog: { ko: '아직 기록이 없습니다.', fa: 'هنوز چیزی ثبت نشده است.' },
+      kst: { ko: '모든 날짜와 시각은 한국 시간(KST)입니다. 이 페이지에 남긴 승인과 수정 요청은 계약서 제5조의2에 따라 기록으로 남습니다.', fa: 'همه‌ی تاریخ‌ها و ساعت‌ها به وقت کره (KST) است. تأییدها و درخواست‌های اصلاحی که در این صفحه ثبت می‌کنید، طبق ماده‌ی ۵-۲ قرارداد به‌عنوان سند باقی می‌ماند.' },
+      lock: { ko: '잠그기', fa: 'خروج' }
+    };
+
+    const root = document.getElementById('rv')!;
+    const main = document.getElementById('rv-main')!;
+    const PROJECT = root.dataset.project!;
+    const API = (root.dataset.api || '').replace(/\/$/, '');
+    const TOKEN_KEY = `review:${PROJECT}`;
+    const store = {
+      get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+      set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장이 막힌 브라우저: 이번 방문 동안만 유지 */ } },
+      del: (k: string) => { try { localStorage.removeItem(k); } catch { /* 위와 같음 */ } }
+    };
+
+    let lang: Lang = (() => {
+      const q = new URLSearchParams(location.search).get('lang');
+      if (q === 'fa' || q === 'ko') return q;
+      const saved = store.get('review:lang');
+      if (saved === 'fa' || saved === 'ko') return saved;
+      return (navigator.language || '').toLowerCase().startsWith('fa') ? 'fa' : 'ko';
+    })();
+    let token = store.get(TOKEN_KEY);
+    let state: any = null;
+    let notice: { ep: string; key: string } | null = null;   // 방금 한 일의 확인 문구를 어느 화에 보여 줄지
+    const open = new Set<string>();                          // 펼쳐 둔 화
+    const drafts = new Map<string, string>();                // 쓰던 수정 요청 (언어를 바꿔도 유지)
+    const panels = new Map<string, 'approve' | 'revise'>();  // 화마다 열려 있는 확인 칸
+    const videos = new Map<string, HTMLVideoElement>();      // 화·판마다 만든 영상 요소
+
+    // ── 표기 ──
+    const num = (n: number) => (lang === 'fa' ? new Intl.NumberFormat('fa-IR').format(n) : String(n));
+    const fmt = (key: string, vars: Record<string, string | number> = {}) =>
+      T[key][lang].replace(/\{(\w+)\}/g, (_, k) => (typeof vars[k] === 'number' ? num(vars[k] as number) : String(vars[k] ?? '')));
+    const tr = (v: L | null | undefined) => (v ? v[lang] || v.ko : '');
+    // 계약의 날짜와 맞춰 보기 쉽도록 페르시아어에서도 서기(그레고리력)와 한국 시간으로 적는다
+    const locale = () => (lang === 'fa' ? 'fa-IR-u-ca-gregory' : 'ko-KR');
+    const dateTime = (iso: string) => new Intl.DateTimeFormat(locale(), { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+    const dateOnly = (ymd: string) => new Intl.DateTimeFormat(locale(), { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(`${ymd}T12:00:00+09:00`));
+
+    function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, any> = {}, ...kids: (Node | string | null | false | undefined)[]): HTMLElementTagNameMap[K] {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v == null || v === false) continue;
+        if (k === 'class') el.className = v;
+        else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+        else el.setAttribute(k, v === true ? '' : String(v));
+      }
+      for (const kid of kids) if (kid) el.append(kid);   // 글자는 모두 텍스트로만 넣는다 (의뢰인이 쓴 내용을 HTML로 해석하지 않음)
+      return el;
+    }
+
+    async function api(path: string, init: RequestInit = {}) {
+      const headers: Record<string, string> = { ...(init.headers as any) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (init.body) headers['Content-Type'] = 'application/json';
+      const res = await fetch(API + path, { ...init, headers, cache: 'no-store' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw Object.assign(new Error(body.error || 'server'), { status: res.status });
+      return body;
+    }
+
+    // ── 언어 ──
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+      document.title = `${state ? tr(state.title) : fmt('pageTitle')} — hare makes`;
+      root.querySelectorAll<HTMLButtonElement>('.rv-lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    }
+    root.querySelectorAll<HTMLButtonElement>('.rv-lang button').forEach(b => b.addEventListener('click', () => {
+      lang = b.dataset.lang as Lang;
+      store.set('review:lang', lang);
+      render();
+    }));
+
+    // ── 잠금 화면 ──
+    function renderLock(errKey?: string) {
+      const input = h('input', { type: 'password', id: 'rv-pass', autocomplete: 'current-password', required: true, dir: 'ltr' });
+      const btn = h('button', { class: 'rv-btn primary', type: 'submit' }, fmt('open'));
+      const err = h('p', { class: 'err', role: 'alert' }, errKey ? fmt(errKey) : '');
+      const form = h('form', {
+        onsubmit: async (e: Event) => {
+          e.preventDefault();
+          btn.disabled = true; err.textContent = '';
+          try {
+            const r = await api('/login', { method: 'POST', body: JSON.stringify({ project: PROJECT, password: input.value }) });
+            token = r.token; store.set(TOKEN_KEY, r.token);
+            await load();
+          } catch (ex: any) {
+            btn.disabled = false;
+            err.textContent = fmt(ex.status === 401 ? 'wrong' : ex.status === 429 ? 'tooMany' : 'network');
+            input.select();
+          }
+        }
+      }, h('label', { for: 'rv-pass' }, fmt('password')), input, btn, err);
+      main.replaceChildren(h('section', { class: 'rv-lock' }, h('h1', {}, fmt('pageTitle')), h('p', { class: 'muted' }, API ? fmt('lockLead') : fmt('notReady')), API ? form : null));
+      if (API) input.focus();
+    }
+
+    // ── 본문 ──
+    function remainText(deadline: string) {
+      const ms = Date.parse(deadline) - Date.parse(state.now);
+      const hrs = Math.max(0, Math.floor(ms / 3600000));
+      return hrs >= 24 ? fmt('remain', { d: Math.floor(hrs / 24), h: hrs % 24 }) : fmt('remainH', { h: hrs });
+    }
+
+    async function send(ep: any, action: 'approve' | 'revise', comment: string, btn: HTMLButtonElement, err: HTMLElement) {
+      btn.disabled = true; err.textContent = fmt('sending'); err.className = 'muted';
+      try {
+        await api('/respond', { method: 'POST', body: JSON.stringify({ project: PROJECT, episode: ep.id, action, comment, lang }) });
+        drafts.delete(ep.id); panels.delete(ep.id);
+        notice = { ep: ep.id, key: action === 'approve' ? 'savedApprove' : 'savedRevise' };
+        await load();
+      } catch (ex: any) {
+        if (ex.status === 409) { panels.delete(ep.id); notice = { ep: ep.id, key: 'conflict' }; await load(); return; }
+        if (ex.status === 401) { lockNow(); return; }
+        btn.disabled = false; err.textContent = fmt('network'); err.className = 'err';   // 쓴 글은 그대로 둔다
+      }
+    }
+
+    function actionArea(ep: any) {
+      const panel = panels.get(ep.id);
+      const setPanel = (p: 'approve' | 'revise' | null) => { p ? panels.set(ep.id, p) : panels.delete(ep.id); render(); };
+      if (!panel) return h('div', { class: 'rv-actions' },
+        h('button', { class: 'rv-btn primary', type: 'button', onclick: () => setPanel('approve') }, fmt('approve')),
+        h('button', { class: 'rv-btn', type: 'button', onclick: () => setPanel('revise') }, fmt('revise')));
+      const err = h('p', { role: 'alert' });
+      const cancel = h('button', { class: 'rv-btn', type: 'button', onclick: () => setPanel(null) }, fmt('cancel'));
+      const area = h('textarea', { id: `rv-t-${ep.id}`, maxlength: 4000, dir: 'auto', placeholder: panel === 'revise' ? fmt('reviseHint') : null });
+      if (panel === 'revise') { area.value = drafts.get(ep.id) || ''; area.addEventListener('input', () => drafts.set(ep.id, area.value)); }
+      if (panel === 'approve') {
+        area.style.minHeight = '80px';
+        const go = h('button', { class: 'rv-btn primary', type: 'button', onclick: () => send(ep, 'approve', area.value, go, err) }, fmt('approveGo'));
+        return h('div', { class: 'rv-panel' }, h('p', {}, fmt('approveAsk')), h('div', {}, h('label', { for: area.id }, fmt('approveNote')), area), h('div', { class: 'rv-actions' }, go, cancel), err);
+      }
+      const n = ep.revisionsUsed + 1;
+      const go = h('button', { class: 'rv-btn primary', type: 'button', onclick: () => {
+        if (!area.value.trim()) { err.textContent = fmt('reviseEmpty'); err.className = 'err'; area.focus(); return; }
+        send(ep, 'revise', area.value, go, err);
+      } }, fmt('reviseGo'));
+      return h('div', { class: 'rv-panel' },
+        h('div', {}, h('label', { for: area.id }, fmt('reviseLabel')), area),
+        h('p', { class: 'small muted' }, n > ep.freeRevisions ? fmt('reviseOver', { f: ep.freeRevisions }) : fmt('reviseCount', { n, f: ep.freeRevisions })),
+        h('div', { class: 'rv-actions' }, go, cancel), err);
+    }
+
+    function responseBlock(d: any) {
+      if (!d.response?.comment) return null;
+      return h('div', {},
+        h('p', { class: 'small muted' }, fmt(d.response.type === 'approved' ? 'yourNote' : 'yourRequest'), ' — ', dateTime(d.response.at)),
+        h('p', { class: 'rv-quote' }, d.response.comment),
+        d.response.counted === false ? h('p', { class: 'small muted' }, fmt('uncounted')) : null);
+    }
+
+    function episodeCard(ep: any) {
+      const latest = ep.deliveries[ep.deliveries.length - 1];
+      const body = h('div', { class: 'body' });
+      if (!latest) body.append(h('p', { class: 'muted' }, fmt('notDelivered')));
+      else {
+        // 화면을 다시 그려도(언어 전환, 승인 칸 열기) 재생 중인 영상이 처음으로 돌아가지 않게 같은 요소를 다시 쓴다
+        const vKey = `${ep.id}:${latest.version}`;
+        let v = videos.get(vKey);
+        if (!v) {
+          v = h('video', { controls: true, playsinline: true, preload: 'metadata', controlslist: 'nodownload', src: latest.videoUrl });
+          v.addEventListener('error', () => { videos.delete(vKey); load(); }, { once: true });   // 영상 주소는 12시간 뒤 만료 → 새 주소를 받는다
+          videos.set(vKey, v);
+        }
+        v.setAttribute('aria-label', `${tr(ep.label)} · ${fmt('delivery', { n: latest.version })}`);
+        body.append(v);
+        const meta = h('dl', { class: 'rv-meta' },
+          h('dt', {}, fmt('deliveredAt')), h('dd', {}, `${dateTime(latest.deliveredAt)} (${fmt('delivery', { n: latest.version })})`));
+        if (ep.status === 'review') meta.append(h('dt', {}, fmt('deadline')), h('dd', {}, `${dateTime(latest.deadline)} (${remainText(latest.deadline)})`));
+        if (ep.status === 'approved') meta.append(h('dt', {}, fmt('approvedAt')), h('dd', {}, dateTime(ep.approvedAt)));
+        meta.append(h('dt', {}, fmt('revisions')), h('dd', {}, fmt('revisionsUsed', { u: ep.revisionsUsed, f: ep.freeRevisions })));
+        body.append(meta);
+        if (tr(latest.note)) body.append(h('p', {}, tr(latest.note)));
+        if (ep.deemed) body.append(h('p', { class: 'muted' }, fmt('deemed')));
+        if (ep.status === 'revising') body.append(h('p', { class: 'muted' }, fmt('revisingNote')));
+        const rb = responseBlock(latest); if (rb) body.append(rb);
+        if (notice?.ep === ep.id) body.append(h('p', { class: notice.key === 'conflict' ? 'err' : 'done', role: 'status' }, fmt(notice.key)));
+        if (ep.status === 'review') body.append(actionArea(ep));
+        const olds = ep.deliveries.slice(0, -1).reverse();
+        if (olds.length) body.append(h('div', { class: 'rv-old' }, h('h3', {}, fmt('older')),
+          ...olds.map((d: any) => h('div', {}, h('p', { class: 'small' }, `${fmt('delivery', { n: d.version })} — ${dateTime(d.deliveredAt)}`), responseBlock(d)))));
+      }
+      const det = h('details', { class: `rv-ep is-${ep.status}`, open: open.has(ep.id) },
+        h('summary', {}, h('span', { class: 'name' }, tr(ep.label)), h('span', { class: `rv-chip ${ep.status}` }, fmt(`st_${ep.status}`))), body);
+      det.addEventListener('toggle', () => { det.open ? open.add(ep.id) : open.delete(ep.id); });
+      return h('li', {}, det);
+    }
+
+    function timelineItems() {
+      const label = (id: string) => tr(state.episodes.find((e: any) => e.id === id)?.label) || id;
+      const items: { at: string; cls: string; text: string; when: string }[] = state.events.map((e: any) => ({
+        at: e.at, cls: e.type, when: dateTime(e.at), text: fmt(`ev_${e.type}`, { ep: label(e.episode), n: e.version })
+      }));
+      for (const ep of state.episodes) if (ep.deemed) items.push({ at: ep.approvedAt, cls: 'approved', when: dateTime(ep.approvedAt), text: fmt('ev_deemed', { ep: tr(ep.label) }) });
+      for (const l of state.log) items.push({ at: `${l.date}T03:00:00.000Z`, cls: 'note', when: dateOnly(l.date), text: tr(l) });   // 날짜만 있는 기록은 그날 한국 시간 정오로 놓고 정렬
+      return items.sort((a, b) => (a.at < b.at ? 1 : -1));
+    }
+
+    function renderMain() {
+      const eps = state.episodes;
+      const count = (...s: string[]) => eps.filter((e: any) => s.includes(e.status)).length;
+      const approved = count('approved');
+      const waiting = eps.filter((e: any) => e.status === 'review').sort((a: any, b: any) => (a.deliveries.at(-1).deadline < b.deliveries.at(-1).deadline ? -1 : 1));
+      const log = timelineItems();
+      main.replaceChildren(...[
+        h('h1', {}, tr(state.title)),
+        tr(state.client) ? h('p', { class: 'muted' }, tr(state.client)) : null,
+        h('section', { 'aria-labelledby': 'rv-h-sum' },
+          h('h2', { id: 'rv-h-sum' }, fmt('overview')),
+          waiting.length ? h('p', { class: 'rv-next' }, h('b', {}, fmt('nextLead')), h('br'), ...waiting.flatMap((e: any, i: number) => [i ? h('br') : null, fmt('nextLine', { ep: tr(e.label), d: dateTime(e.deliveries.at(-1).deadline) })])) : null,
+          h('div', { class: 'rv-sum' },
+            h('div', {}, h('b', {}, num(approved)), h('span', {}, fmt('sumApproved', { t: eps.length }))),
+            h('div', {}, h('b', {}, num(waiting.length)), h('span', {}, fmt('sumReview'))),
+            h('div', {}, h('b', {}, num(count('production', 'revising'))), h('span', {}, fmt('sumWork')))),
+          h('div', { class: 'rv-bar', role: 'presentation' }, h('i', { style: `width:${(approved / eps.length) * 100}%` }))),
+        h('section', { 'aria-labelledby': 'rv-h-eps' }, h('h2', { id: 'rv-h-eps' }, fmt('episodes')), h('ul', { class: 'rv-eps' }, ...eps.map(episodeCard))),
+        h('section', { 'aria-labelledby': 'rv-h-log' }, h('h2', { id: 'rv-h-log' }, fmt('timeline')),
+          log.length ? h('ol', { class: 'rv-log' }, ...log.map(i => h('li', { class: i.cls }, h('time', {}, i.when), i.text))) : h('p', { class: 'muted' }, fmt('noLog'))),
+        h('footer', { class: 'rv-foot' }, h('p', { class: 'small muted' }, fmt('kst')), h('button', { class: 'rv-btn link', type: 'button', onclick: lockNow }, fmt('lock')))
+      ].filter(Boolean) as Node[]);
+    }
+
+    function lockNow() { token = null; state = null; videos.clear(); store.del(TOKEN_KEY); render(); }
+    function render() { applyLang(); state ? renderMain() : renderLock(); }
+
+    let first = true;
+    async function load() {
+      try {
+        state = await api(`/state?project=${encodeURIComponent(PROJECT)}`);
+        if (first) { first = false; for (const e of state.episodes) if (e.status === 'review') open.add(e.id); }   // 확인할 화는 처음부터 펼쳐 둔다
+        render();
+      } catch (ex: any) {
+        state = null;
+        if (ex.status === 401) { token = null; store.del(TOKEN_KEY); render(); }
+        else { applyLang(); renderLock('network'); }
+      }
+    }
+
+    applyLang();
+    if (token && API) { main.replaceChildren(h('p', { class: 'muted' }, fmt('loading'))); load(); }
+    else render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+"""의뢰인 확인 페이지 관리 도구. Python만 있으면 된다 (추가 설치 없음).
+
+    python scripts/review.py video  satiya r1 1 "D:\\영상\\1화_재제작.mp4"   # 영상 올리기 (r1화, 1차 납품)
+    python scripts/review.py push   satiya                                   # 데이터 파일을 페이지에 반영
+    python scripts/review.py export satiya                                   # 기록을 CSV·JSON으로 내보내기
+    python scripts/review.py status satiya                                   # 지금 현황 보기
+
+맨 뒤에 --local을 붙이면 내 컴퓨터의 시험 서버(http://localhost:8787)로 보낸다.
+설정은 review-data/config.json, 프로젝트 데이터는 review-data/<이름>.json (둘 다 git에 올라가지 않음).
+"""
+import csv
+import datetime as dt
+import json
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DATA = ROOT / "review-data"
+KST = dt.timezone(dt.timedelta(hours=9))
+TYPE_KO = {"delivered": "납품", "approved": "승인", "revision_requested": "수정 요청"}
+STATUS_KO = {"storyboard": "스토리보드 대기", "production": "제작 중", "review": "확인 대기", "revising": "수정 중", "approved": "승인"}
+
+
+def fail(msg):
+    sys.exit(f"[멈춤] {msg}")
+
+
+def load_config(local):
+    path = DATA / "config.json"
+    if not path.exists():
+        fail(f"{path} 가 없습니다. review-api/README.md의 '처음 한 번'을 보고 만드세요.")
+    cfg = json.loads(path.read_text(encoding="utf-8"))[("local" if local else "live")]
+    if not cfg.get("api") or not cfg.get("adminToken"):
+        fail(f"config.json의 {'local' if local else 'live'}에 api와 adminToken을 채우세요.")
+    return cfg["api"].rstrip("/"), cfg["adminToken"]
+
+
+def load_project(name):
+    path = DATA / f"{name}.json"
+    if not path.exists():
+        fail(f"{path} 가 없습니다.")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        fail(f"{path.name} {e.lineno}번째 줄 근처에 쉼표나 따옴표가 잘못됐습니다: {e.msg}")
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", data.get("page", "")):
+        fail('데이터 파일에 "page": "satiya-xxxxxxxx" (주소의 마지막 부분)가 있어야 합니다.')
+    return data
+
+
+def call(api, token, method, path, body=None, content_type="application/json"):
+    req = urllib.request.Request(api + path, data=body, method=method)
+    req.add_header("Authorization", f"Bearer {token}")
+    req.add_header("User-Agent", "hare-review-tool")
+    if body is not None:
+        req.add_header("Content-Type", content_type)
+    try:
+        with urllib.request.urlopen(req, timeout=600) as res:
+            return json.loads(res.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            err = json.loads(e.read().decode("utf-8"))
+        except Exception:
+            err = {"error": str(e)}
+        if err.get("details"):
+            fail("\n  - " + "\n  - ".join(err["details"]))
+        hint = {"auth": "adminToken이 맞지 않습니다.", "exists": "같은 이름의 영상이 이미 있습니다. 납품한 영상은 덮어쓰지 않습니다. 고친 영상은 다음 차수로 올리세요.",
+                "not_found": "그 프로젝트가 아직 없습니다. 먼저 push 하세요."}.get(err.get("error"), "")
+        fail(f"서버 응답 {e.code}: {err.get('error')} {hint}")
+    except urllib.error.URLError as e:
+        fail(f"{api} 에 연결하지 못했습니다 ({e.reason}).")
+
+
+def kst(iso):
+    return dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(KST).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def cmd_video(api, token, name, episode, version, file):
+    data = load_project(name)
+    src = pathlib.Path(file)
+    if not src.exists():
+        fail(f"파일이 없습니다: {src}")
+    if src.suffix.lower() != ".mp4":
+        fail("mp4 파일만 올릴 수 있습니다.")
+    if episode not in [e["id"] for e in data["episodes"]]:
+        fail(f"데이터 파일에 화 id '{episode}'가 없습니다.")
+    size = src.stat().st_size
+    if size > 95 * 1024 * 1024:
+        fail(f"파일이 {size / 1048576:.0f}MB입니다. 95MB 이하로 줄여 주세요 (2분 1080p면 보통 60MB 안쪽).")
+    fname = f"{episode}-v{int(version)}.mp4"
+    print(f"올리는 중: {src.name} → {fname} ({size / 1048576:.1f}MB)")
+    call(api, token, "PUT", f"/admin/video/{data['page']}/{fname}", src.read_bytes(), "video/mp4")
+    print(f'올렸습니다. 데이터 파일의 {episode} 화 deliveries에 다음을 넣고 push 하세요:\n  {{ "version": {int(version)}, "video": "{fname}" }}')
+
+
+def cmd_push(api, token, name):
+    data = load_project(name)
+    page = data.pop("page")
+    password = data.pop("password", None)
+    if password == "change-me-before-live" and "localhost" not in api:
+        fail("데이터 파일의 password가 아직 시험용 값입니다. 의뢰인에게 줄 비밀번호로 바꾼 뒤 다시 push 하세요.")
+    res = call(api, token, "PUT", f"/admin/project/{page}", json.dumps({"data": data, "password": password}, ensure_ascii=False).encode("utf-8"))
+    print(f"반영했습니다 ({kst(res['at'])} 한국 시간).")
+    for d in res["delivered"]:
+        print(f"  새 납품으로 기록: {d['episode']} 화 {d['version']}차 — 지금부터 검수 기간이 시작됩니다. 의뢰인에게 알려 주세요.")
+    if res["passwordChanged"]:
+        print("  비밀번호를 새로 설정했습니다. 의뢰인은 새 비밀번호로 다시 들어와야 합니다.")
+
+
+def cmd_export(api, token, name):
+    data = load_project(name)
+    res = call(api, token, "GET", f"/admin/export/{data['page']}")
+    labels = {e["id"]: e["label"]["ko"] for e in res["episodes"]}
+    stamp = dt.datetime.now(KST).strftime("%Y%m%d-%H%M")
+    out = DATA / "export"
+    out.mkdir(exist_ok=True)
+    (out / f"{name}-{stamp}.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+    with open(out / f"{name}-{stamp}-기록.csv", "w", newline="", encoding="utf-8-sig") as f:   # utf-8-sig: 엑셀에서 한글·페르시아어가 깨지지 않게
+        w = csv.writer(f)
+        w.writerow(["번호", "일시 (한국 시간)", "화", "차수", "구분", "내용", "작성 언어", "IP", "브라우저"])
+        for e in res["events"]:
+            w.writerow([e["id"], kst(e["at"]), labels.get(e["episode"], e["episode"]), e["version"], TYPE_KO.get(e["type"], e["type"]), e["comment"], e["lang"], e["ip"], e["ua"]])
+    with open(out / f"{name}-{stamp}-현황.csv", "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["화", "상태", "납품 차수", "최근 납품일 (한국 시간)", "검수 마감 (한국 시간)", "승인일 (한국 시간)", "승인 방식", f"무상 수정 사용 (총 {res['freeRevisions']}회)"])
+        for e in res["episodes"]:
+            last = e["deliveries"][-1] if e["deliveries"] else None
+            w.writerow([e["label"]["ko"], STATUS_KO[e["status"]], len(e["deliveries"]), kst(last["deliveredAt"]) if last else "", kst(last["deadline"]) if last else "",
+                        kst(e["approvedAt"]) if e["approvedAt"] else "", ("기간 경과로 승인 간주" if e["deemed"] else "의뢰인 승인") if e["approvedAt"] else "", e["revisionsUsed"]])
+    print(f"내보냈습니다: {out}\n  {name}-{stamp}-기록.csv (승인·수정 요청·납품 전체)\n  {name}-{stamp}-현황.csv (화별 요약)\n  {name}-{stamp}.json (원본)")
+
+
+def cmd_status(api, token, name):
+    data = load_project(name)
+    res = call(api, token, "GET", f"/admin/export/{data['page']}")
+    for e in res["episodes"]:
+        last = e["deliveries"][-1] if e["deliveries"] else None
+        extra = f" · 마감 {kst(last['deadline'])}" if e["status"] == "review" else ""
+        print(f"{e['label']['ko']:<16} {STATUS_KO[e['status']]}{extra} · 수정 {e['revisionsUsed']}/{e['freeRevisions']}")
+        if last and last["response"] and last["response"]["comment"]:
+            print(f"    └ [{last['response']['id']}] {last['response']['comment']}")
+
+
+def main():
+    args = [a for a in sys.argv[1:] if a != "--local"]
+    local = "--local" in sys.argv
+    need = {"video": 5, "push": 2, "export": 2, "status": 2}
+    if not args or args[0] not in need or len(args) != need[args[0]]:
+        sys.exit(__doc__)
+    api, token = load_config(local)
+    {"video": cmd_video, "push": cmd_push, "export": cmd_export, "status": cmd_status}[args[0]](api, token, *args[1:])
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    main()

@@ -5,3 +5,8 @@ dist/
 Thumbs.db
 hold/
 tools/carousel-maker.html
+# 의뢰인 확인 페이지: 프로젝트 데이터(비밀번호·의뢰인 이름), 내보낸 기록, 비밀값, 로컬 시험 데이터는 올리지 않는다
+review-data/
+review-api/.dev.vars
+review-api/.wrangler/
+.claude/

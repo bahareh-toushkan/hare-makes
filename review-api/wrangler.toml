@@ -1,0 +1,20 @@
+# 의뢰인 확인 페이지 API. 로컬 실행: npm run dev (http://localhost:8787, 데이터는 .wrangler/ 안에만 생김)
+name = "hare-review"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[vars]
+# 이 API를 부를 수 있는 사이트. 로컬에서는 .dev.vars가 덮어쓴다.
+ALLOWED_ORIGINS = "https://haremakes.com,https://www.haremakes.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hare-review"
+database_id = "87d33885-e709-46cf-85e0-ed0f2e57a889"   # `wrangler d1 create hare-review`가 알려 준 값 (비밀 아님)
+
+[[r2_buckets]]
+binding = "VIDEOS"
+bucket_name = "hare-review-videos"
+
+# 비밀값 SESSION_SECRET, ADMIN_TOKEN은 여기 적지 않는다: 로컬은 .dev.vars, 배포는 `wrangler secret put`

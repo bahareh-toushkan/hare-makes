@@ -207,6 +207,7 @@ python scripts/add_logo.py "D:\영상\제출본.mp4" --contest        # 공모�
 | `/about/` | 프로필 · 역량 · 경력 · 학력 · 출품·수상 타임라인 · 언어 | `profile.json` |
 | `/contact/` | 이메일 · 인스타그램 · 유튜브 · GitHub | `site.json`, `profile.json`의 `contact` |
 
+- 의뢰인 확인 페이지(`/review/<프로젝트>-<무작위 8자리>/`, 한국어·페르시아어, 비밀번호 잠금)는 메뉴·sitemap에 없습니다. 영상 올리기·현황 갱신·기록 내보내기는 `review-api/README.md`를 보세요.
 - 유튜브 채널 링크는 핸들(@)이 아니라 채널 ID 주소를 씁니다. 채널 이름이나 핸들을 바꿔도 깨지지 않습니다.
 - 카드 미리보기는 `public/media/<slug>/preview.mp4`가 있을 때만 붙습니다. 새 작품을 올린 뒤 `npm run media -- preview <slug> <시작 초> 5`를 한 번 실행하세요.
 - 장식 서체(Black Han Sans)는 작품 상세의 제목에만 쓰고, 나머지 제목은 Pretendard입니다.
