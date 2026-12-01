@@ -3,7 +3,8 @@
     python scripts/review.py video  satiya r1 1 "D:\\영상\\1화_재제작.mp4"   # 영상 올리기 (r1화, 1차 납품)
     python scripts/review.py push   satiya                                   # 데이터 파일을 페이지에 반영
     python scripts/review.py export satiya                                   # 기록을 CSV·JSON으로 내보내기
-    python scripts/review.py status satiya                                   # 지금 현황 보기
+    python scripts/review.py status satiya                                   # 지금 현황, 수정 코멘트, 목소리 선택 보기
+    python scripts/review.py audio  satiya "D:\\목소리\\후보"                    # 목소리 후보 mp3 올리기 (폴더 또는 파일)
 
 맨 뒤에 --local을 붙이면 내 컴퓨터의 시험 서버(http://localhost:8787)로 보낸다.
 설정은 review-data/config.json, 프로젝트 데이터는 review-data/<이름>.json (둘 다 git에 올라가지 않음).
@@ -96,6 +97,62 @@ def cmd_video(api, token, name, episode, version, file):
     print(f'올렸습니다. 데이터 파일의 {episode} 화 deliveries에 다음을 넣고 push 하세요:\n  {{ "version": {int(version)}, "video": "{fname}" }}')
 
 
+def cmd_audio(api, token, name, path):
+    data = load_project(name)
+    src = pathlib.Path(path)
+    if not src.exists():
+        fail(f"없습니다: {src}")
+    wanted = {k["file"] for c in data.get("voices", {}).get("characters", []) for k in c["candidates"]}
+    files = sorted(src.glob("*.mp3")) if src.is_dir() else [src]
+    if src.is_dir() and wanted:
+        files = [f for f in files if f.name in wanted]          # 폴더를 주면 데이터 파일에 적힌 후보만 올린다
+        missing = wanted - {f.name for f in files}
+        if missing:
+            fail("폴더에 없는 후보 파일: " + ", ".join(sorted(missing)))
+    if not files:
+        fail("올릴 mp3 파일이 없습니다.")
+    for f in files:
+        req = urllib.request.Request(f"{api}/admin/audio/{data['page']}/{f.name}", data=f.read_bytes(), method="PUT")
+        req.add_header("Authorization", f"Bearer {token}")
+        req.add_header("User-Agent", "hare-review-tool")
+        req.add_header("Content-Type", "audio/mpeg")
+        try:
+            urllib.request.urlopen(req, timeout=600).read()
+            print(f"올렸습니다: {f.name} ({f.stat().st_size / 1024:.0f}KB)")
+        except urllib.error.HTTPError as e:
+            if e.code == 409:
+                print(f"이미 있습니다 (그대로 둠): {f.name}")   # 의뢰인이 들은 후보는 덮어쓰지 않는다. 바꾸려면 다른 파일 이름으로
+            else:
+                fail(f"{f.name}: 서버 응답 {e.code}")
+        except urllib.error.URLError as e:
+            fail(f"{api} 에 연결하지 못했습니다 ({e.reason}).")
+    print("다 올렸으면 push 하세요.")
+
+
+def voice_rows(res):
+    """인물마다 지금의 선택을 한 줄로: (인물, 선택, 파일, ElevenLabs 후보 ID, 의견, 저장 시각, 바꾼 횟수)"""
+    rows = []
+    for c in (res.get("voices") or {}).get("characters", []):
+        ch = c["choice"]
+        cand = next((k for k in c["candidates"] if ch and k["id"] == ch["choice"]), None)
+        pick = "아직 안 고름" if not ch else "마음에 드는 것이 없음" if ch["choice"] == "none" else ch["choice"]
+        rows.append([c["label"]["ko"], pick, cand["file"] if cand else "", (cand or {}).get("voiceId") or "", ch["comment"] if ch else "", kst(ch["at"]) if ch else "", c["changes"]])
+    return rows
+
+
+def print_voices(res):
+    rows = voice_rows(res)
+    if not rows:
+        return
+    print("\n── 목소리 선택 (수정 횟수와 무관) ──")
+    for label, pick, file, vid, comment, at, changes in rows:
+        print(f"{label:<12} {pick}" + (f"  →  {file}  ElevenLabs 후보 ID: {vid}" if file else "") + (f"  ({at} 저장" + (f", {changes}번 바꿈" if changes else "") + ")" if at else ""))
+        if comment:
+            print(f"    └ 의견: {comment}")
+    done = sum(1 for r in rows if r[5])
+    print(f"{len(rows)}명 중 {done}명 저장함." + (" 바꾼 기록 전체는 export의 '-목소리.csv'에 있습니다." if done else ""))
+
+
 def cmd_push(api, token, name):
     data = load_project(name)
     page = data.pop("page")
@@ -132,7 +189,22 @@ def cmd_export(api, token, name):
             last = e["deliveries"][-1] if e["deliveries"] else None
             w.writerow([e["label"]["ko"], STATUS_KO[e["status"]], len(e["deliveries"]), kst(last["deliveredAt"]) if last else "", kst(last["deadline"]) if last else "",
                         kst(e["approvedAt"]) if e["approvedAt"] else "", ("기간 경과로 승인 간주" if e["deemed"] else "의뢰인 승인") if e["approvedAt"] else "", e["revisionsUsed"]])
-    print(f"내보냈습니다: {out}\n  {name}-{stamp}-기록.csv (승인·수정 요청·납품 전체)\n  {name}-{stamp}-현황.csv (화별 요약)\n  {name}-{stamp}.json (원본)")
+    extra = ""
+    if res.get("voices"):
+        cs = {c["id"]: c for c in res["voices"]["characters"]}
+        with open(out / f"{name}-{stamp}-목소리.csv", "w", newline="", encoding="utf-8-sig") as f:
+            w = csv.writer(f)
+            w.writerow(["인물", "지금의 선택", "파일", "ElevenLabs 후보 ID", "의견", "저장 일시 (한국 시간)", "바꾼 횟수"])
+            w.writerows(voice_rows(res))
+            w.writerow([])
+            w.writerow(["번호", "일시 (한국 시간)", "인물", "선택", "ElevenLabs 후보 ID", "의견", "작성 언어", "IP", "브라우저"])
+            for v in res["voiceChoices"]:      # 바꾼 기록 전체
+                c = cs.get(v["character"])
+                cand = next((k for k in c["candidates"] if k["id"] == v["choice"]), None) if c else None
+                w.writerow([v["id"], kst(v["at"]), c["label"]["ko"] if c else v["character"], "마음에 드는 것이 없음" if v["choice"] == "none" else v["choice"],
+                            (cand or {}).get("voiceId") or "", v["comment"], v["lang"], v["ip"], v["ua"]])
+        extra = f"\n  {name}-{stamp}-목소리.csv (목소리 선택과 바꾼 기록)"
+    print(f"내보냈습니다: {out}\n  {name}-{stamp}-기록.csv (승인·수정 요청·납품 전체)\n  {name}-{stamp}-현황.csv (화별 요약){extra}\n  {name}-{stamp}.json (원본)")
 
 
 def cmd_status(api, token, name):
@@ -148,16 +220,17 @@ def cmd_status(api, token, name):
             print(f"    └ [{a['id']}] (덧붙임 {kst(a['at'])}) {a['comment']}")
         if last and last.get("addOpen"):
             print('    · 의뢰인이 아직 덧붙일 수 있습니다. 수정을 시작할 때 이 납품에 "revisionStarted": true 를 넣고 push 하세요.')
+    print_voices(res)
 
 
 def main():
     args = [a for a in sys.argv[1:] if a != "--local"]
     local = "--local" in sys.argv
-    need = {"video": 5, "push": 2, "export": 2, "status": 2}
+    need = {"video": 5, "push": 2, "export": 2, "status": 2, "audio": 3}
     if not args or args[0] not in need or len(args) != need[args[0]]:
         sys.exit(__doc__)
     api, token = load_config(local)
-    {"video": cmd_video, "push": cmd_push, "export": cmd_export, "status": cmd_status}[args[0]](api, token, *args[1:])
+    {"video": cmd_video, "push": cmd_push, "export": cmd_export, "status": cmd_status, "audio": cmd_audio}[args[0]](api, token, *args[1:])
 
 
 if __name__ == "__main__":

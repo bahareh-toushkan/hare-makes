@@ -14,6 +14,8 @@ const SESSION_DAYS = 1;   // 비밀번호를 넣은 뒤 그 브라우저에서 �
 const VIDEO_URL_HOURS = 12;
 const MAX_COMMENT = 4000;
 const MAX_ADDITIONS = 20;   // 수정 요청 한 번에 덧붙일 수 있는 글 수
+const MAX_VOICE_COMMENT = 500;
+const MAX_VOICE_CHANGES = 50;   // 인물 한 명의 목소리 선택을 바꿀 수 있는 횟수
 const LOGIN_WINDOW_MIN = 15;
 const LOGIN_MAX_FAILS = 8;
 
@@ -25,7 +27,12 @@ const SCHEMA = [
      type TEXT NOT NULL, comment TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, lang TEXT NOT NULL DEFAULT '',
      ip TEXT NOT NULL DEFAULT '', ua TEXT NOT NULL DEFAULT '')`,
   `CREATE INDEX IF NOT EXISTS events_project ON events (project, id)`,
-  `CREATE TABLE IF NOT EXISTS login_fails (project TEXT NOT NULL, ip TEXT NOT NULL, at TEXT NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS login_fails (project TEXT NOT NULL, ip TEXT NOT NULL, at TEXT NOT NULL)`,
+  // 배우 목소리 선택. 바꿀 때마다 한 줄씩 쌓이고, 인물마다 마지막 줄이 지금의 선택이다. 화별 승인·수정 횟수와는 무관하다.
+  `CREATE TABLE IF NOT EXISTS voice_choices (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL, character TEXT NOT NULL, choice TEXT NOT NULL,
+     comment TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, lang TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', ua TEXT NOT NULL DEFAULT '')`,
+  `CREATE INDEX IF NOT EXISTS voice_choices_project ON voice_choices (project, id)`
 ];
 let schemaReady = false;
 async function ensureSchema(env) {
@@ -54,6 +61,7 @@ async function hashPassword(password, saltHex) {
 }
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;          // 프로젝트 id: satiya-ab12cd34
 const FILE_RE = /^[a-z0-9][a-z0-9._-]*\.mp4$/;       // 영상 파일 이름: r1-v1.mp4
+const AUDIO_RE = /^[a-z0-9][a-z0-9._-]*\.mp3$/;      // 목소리 후보 파일 이름: king_1.mp3
 
 /** 납품 시각에서 검수 마감 시각을 구한다: 납품일 다음 날부터 세어 days일째 되는 날의 한국 시간 23:59:59. */
 function reviewDeadline(deliveredAtISO, days) {
@@ -94,6 +102,28 @@ function derive(data, events, nowISO) {
     return { id: ep.id, label: ep.label, status, approvedAt, deemed, revisionsUsed, freeRevisions, deliveries };
   });
   return { reviewDays, freeRevisions, episodes };
+}
+
+// ── 배우 목소리 고르기 ───────────────────────────────────────────────────────
+async function listVoiceChoices(env, project) {
+  const { results } = await env.DB.prepare('SELECT id, character, choice, comment, at, lang, ip, ua FROM voice_choices WHERE project = ? ORDER BY id').bind(project).all();
+  return results;
+}
+function deriveVoices(data, rows) {
+  if (!data.voices?.characters?.length) return null;
+  return {
+    closed: !!data.voices.closed,
+    characters: data.voices.characters.map(c => {
+      const hist = rows.filter(r => r.character === c.id);
+      const last = hist[hist.length - 1] || null;
+      return {
+        id: c.id, label: c.label, lang: c.lang || null,
+        candidates: c.candidates.map(k => ({ id: k.id, file: k.file, voiceId: k.voiceId || null })),
+        choice: last ? { id: last.id, choice: last.choice, comment: last.comment, at: last.at } : null,
+        changes: Math.max(0, hist.length - 1)
+      };
+    })
+  };
 }
 
 // ── 응답 도우미 ──────────────────────────────────────────────────────────────
@@ -170,8 +200,14 @@ async function state(request, env, url) {
     del.videoUrl = `${url.origin}/video/${project}/${del.video}?exp=${exp}&sig=${sig}`;
     delete del.video;
   }
+  const voices = deriveVoices(data, await listVoiceChoices(env, project));
+  if (voices) for (const c of voices.characters) {
+    c.candidates = await Promise.all(c.candidates.map(async k => ({   // 후보 ID(voiceId)와 파일 이름은 의뢰인에게 보내지 않는다
+      id: k.id, url: `${url.origin}/audio/${project}/${k.file}?exp=${exp}&sig=${await hmac(env.SESSION_SECRET, `audio:${project}/${k.file}:${exp}`)}`
+    })));
+  }
   return {
-    now, title: data.title, client: data.client, ...d, log: data.log || [],
+    now, title: data.title, client: data.client, ...d, log: data.log || [], voices,
     events: events.map(e => ({ id: e.id, episode: e.episode, version: e.version, type: e.type, comment: e.comment, at: e.at }))
   };
 }
@@ -214,15 +250,35 @@ async function respond(request, env) {
   return { ok: true, at: now };
 }
 
-async function video(request, env, url, project, file) {
+async function voice(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const row = await requireSession(request, env, body.project);
+  const data = JSON.parse(row.data);
+  const c = data.voices?.characters?.find(x => x.id === body.character);
+  if (!c) throw new HttpError(404, 'not_found');
+  if (data.voices.closed) throw new HttpError(409, 'voice_closed');
+  const choice = body.choice === 'none' || c.candidates.some(k => k.id === body.choice) ? body.choice : null;
+  const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
+  if (!choice) throw new HttpError(400, 'bad_request');
+  if (comment.length > MAX_VOICE_COMMENT) throw new HttpError(400, 'too_long');
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM voice_choices WHERE project = ? AND character = ?').bind(body.project, c.id).first();
+  if (n.n >= MAX_VOICE_CHANGES) throw new HttpError(409, 'voice_closed');
+  const now = new Date().toISOString();
+  await env.DB.prepare('INSERT INTO voice_choices (project, character, choice, comment, at, lang, ip, ua) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(body.project, c.id, choice, comment, now, body.lang === 'fa' ? 'fa' : 'ko', request.headers.get('CF-Connecting-IP') || '', (request.headers.get('User-Agent') || '').slice(0, 300)).run();
+  return { ok: true, at: now };
+}
+
+// 영상(kind 'video', mp4)과 목소리 후보(kind 'audio', mp3)를 서명된 주소로만 내보낸다.
+async function media(request, env, url, kind, project, file) {
   const exp = url.searchParams.get('exp') || '', sig = url.searchParams.get('sig') || '';
-  if (!ID_RE.test(project) || !FILE_RE.test(file) || Number(exp) < Date.now()) return new Response('Forbidden', { status: 403 });
-  if (!safeEqual(await hmac(env.SESSION_SECRET, `video:${project}/${file}:${exp}`), sig)) return new Response('Forbidden', { status: 403 });
+  if (!ID_RE.test(project) || !(kind === 'video' ? FILE_RE : AUDIO_RE).test(file) || Number(exp) < Date.now()) return new Response('Forbidden', { status: 403 });
+  if (!safeEqual(await hmac(env.SESSION_SECRET, `${kind}:${project}/${file}:${exp}`), sig)) return new Response('Forbidden', { status: 403 });
   const key = `${project}/${file}`;
   const head = await env.VIDEOS.head(key);
   if (!head) return new Response('Not found', { status: 404 });
   const size = head.size;
-  const headers = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'Content-Disposition': 'inline' };
+  const headers = { 'Content-Type': kind === 'video' ? 'video/mp4' : 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'Content-Disposition': 'inline' };
   const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
   if (m && (m[1] || m[2])) {                        // 휴대폰 브라우저는 영상을 조각(Range)으로 받는다
     let start, end;
@@ -254,6 +310,24 @@ function validateData(data) {
     vs.forEach((v, i) => { if (v !== i + 1) errs.push(`${ep.id}: deliveries의 version은 1부터 차례로 (지금 ${vs.join(', ')})`); });
     for (const d of ep.deliveries || []) if (!FILE_RE.test(d.video || '')) errs.push(`${ep.id} v${d.version}: video 파일 이름이 잘못됐습니다 (${d.video})`);
   }
+  if (data.voices) {
+    const cids = new Set();
+    if (!Array.isArray(data.voices.characters) || !data.voices.characters.length) errs.push('voices.characters가 비어 있습니다');
+    for (const c of data.voices.characters || []) {
+      if (!/^[a-z0-9]+$/.test(c.id || '')) errs.push(`voices: 인물 id는 영문 소문자·숫자만: ${c.id}`);
+      if (cids.has(c.id)) errs.push(`voices: 인물 id가 겹칩니다: ${c.id}`);
+      cids.add(c.id);
+      if (!l10n(c.label)) errs.push(`voices ${c.id}: label에 ko, fa가 있어야 합니다`);
+      if (!Array.isArray(c.candidates) || !c.candidates.length) errs.push(`voices ${c.id}: candidates가 비어 있습니다`);
+      const kids = new Set();
+      for (const k of c.candidates || []) {
+        if (!/^[a-z0-9_]+$/.test(k.id || '') || k.id === 'none') errs.push(`voices ${c.id}: 후보 id가 잘못됐습니다 (${k.id})`);
+        if (kids.has(k.id)) errs.push(`voices ${c.id}: 후보 id가 겹칩니다: ${k.id}`);
+        kids.add(k.id);
+        if (!AUDIO_RE.test(k.file || '')) errs.push(`voices ${c.id}: file 이름이 잘못됐습니다 (${k.file})`);
+      }
+    }
+  }
   return errs;
 }
 
@@ -277,6 +351,8 @@ async function putProject(request, env, id) {
       return json({ error: 'invalid', details: [`${ep.id} v${d.version}: v${d.version - 1}에 수정 요청이 없어 새 판을 낼 수 없습니다`] }, 400);
     fresh.push({ episode: ep.id, version: d.version });
   }
+  for (const c of data.voices?.characters || []) for (const k of c.candidates)
+    if (!(await env.VIDEOS.head(`${id}/${k.file}`))) return json({ error: 'invalid', details: [`voices ${c.id}: 음성 ${k.file}가 아직 올라가지 않았습니다. 먼저 audio 명령으로 올리세요`] }, 400);
   // 수정 착수 표시(revisionStarted)를 처음 본 판은 그 시각을 기록한다. 이때부터 의뢰인은 그 수정 요청에 덧붙일 수 없다.
   const started = [];
   for (const ep of data.episodes) for (const d of ep.deliveries || []) {
@@ -305,7 +381,8 @@ async function exportProject(env, id) {
   const row = await env.DB.prepare('SELECT * FROM projects WHERE id = ?').bind(id).first();
   if (!row) throw new HttpError(404, 'not_found');
   const data = JSON.parse(row.data), now = new Date().toISOString(), events = await listEvents(env, id);
-  return { project: id, exportedAt: now, title: data.title, client: data.client, ...derive(data, events, now), events };
+  const voiceChoices = await listVoiceChoices(env, id);
+  return { project: id, exportedAt: now, title: data.title, client: data.client, ...derive(data, events, now), events, voices: deriveVoices(data, voiceChoices), voiceChoices };
 }
 
 // ── 라우터 ───────────────────────────────────────────────────────────────────
@@ -317,11 +394,12 @@ export default {
     try {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) throw new HttpError(500, 'not_configured');
-      if (parts[0] === 'video' && parts.length === 3 && (request.method === 'GET' || request.method === 'HEAD')) return await video(request, env, url, parts[1], parts[2]);
+      if ((parts[0] === 'video' || parts[0] === 'audio') && parts.length === 3 && (request.method === 'GET' || request.method === 'HEAD')) return await media(request, env, url, parts[0], parts[1], parts[2]);
       await ensureSchema(env);
       if (url.pathname === '/login' && request.method === 'POST') return json(await login(request, env), 200, cors);
       if (url.pathname === '/state' && request.method === 'GET') return json(await state(request, env, url), 200, cors);
       if (url.pathname === '/respond' && request.method === 'POST') return json(await respond(request, env), 200, cors);
+      if (url.pathname === '/voice' && request.method === 'POST') return json(await voice(request, env), 200, cors);
       if (parts[0] === 'admin') {
         requireAdmin(request, env);
         if (parts[1] === 'project' && parts.length === 3 && request.method === 'PUT') return await putProject(request, env, parts[2]);
@@ -330,6 +408,12 @@ export default {
           if (!ID_RE.test(parts[2]) || !FILE_RE.test(parts[3])) throw new HttpError(400, 'bad_name');
           if (await env.VIDEOS.head(`${parts[2]}/${parts[3]}`)) throw new HttpError(409, 'exists');   // 납품한 영상은 덮어쓰지 않는다. 고친 영상은 다음 판(v2)으로
           const obj = await env.VIDEOS.put(`${parts[2]}/${parts[3]}`, request.body, { httpMetadata: { contentType: 'video/mp4' } });
+          return json({ ok: true, size: obj.size }, 200);
+        }
+        if (parts[1] === 'audio' && parts.length === 4 && request.method === 'PUT') {
+          if (!ID_RE.test(parts[2]) || !AUDIO_RE.test(parts[3])) throw new HttpError(400, 'bad_name');
+          if (await env.VIDEOS.head(`${parts[2]}/${parts[3]}`)) throw new HttpError(409, 'exists');   // 의뢰인이 들은 후보가 나중에 다른 소리로 바뀌지 않게 덮어쓰지 않는다
+          const obj = await env.VIDEOS.put(`${parts[2]}/${parts[3]}`, request.body, { httpMetadata: { contentType: 'audio/mpeg' } });
           return json({ ok: true, size: obj.size }, 200);
         }
       }

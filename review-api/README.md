@@ -59,6 +59,27 @@ python scripts/review.py video satiya e1 2 "D:\영상\1화_수정.mp4"
 ```
 `note`는 선택이고, 그 화의 영상 아래에 나옵니다.
 
+### 배우 목소리 고르기
+확인 페이지 맨 아래의 "목소리 선택" 칸에서 의뢰인이 인물마다 목소리 후보를 들어 보고 하나를 고르게 합니다. 화별 승인·수정 횟수와는 관계가 없습니다. 데이터 파일에 `voices`를 넣습니다.
+```json
+"voices": {
+  "closed": false,
+  "characters": [
+    { "id": "king", "label": { "ko": "왕", "fa": "پادشاه" }, "lang": "ko",
+      "candidates": [ { "id": "king_1", "file": "king_1.mp3", "voiceId": "ElevenLabs 후보 ID" } ] }
+  ]
+}
+```
+```powershell
+python scripts/review.py audio satiya "C:\목소리\candidates"   # 데이터 파일에 적힌 mp3만 올립니다
+python scripts/review.py push satiya
+python scripts/review.py status satiya                        # 수정 코멘트 아래 "목소리 선택"에 인물, 파일, ElevenLabs 후보 ID, 의견
+```
+- 음성도 영상처럼 로그인한 사람에게만 서명된 주소로 나갑니다. `voiceId`는 의뢰인 화면으로 보내지 않습니다.
+- 의뢰인은 선택을 바꿀 수 있고, 바꿀 때마다 한 줄씩 기록됩니다. 전체 기록은 `export`의 `-목소리.csv`에 있습니다.
+- 올린 후보는 덮어쓸 수 없습니다. 후보를 바꾸려면 다른 파일 이름으로 올리세요.
+- 선택을 마감하려면 `"closed": true`로 바꾸고 push 합니다.
+
 ### 횟수에 넣지 않는 수정 (내 실수로 생긴 오류, 제6조 제4항)
 `status`로 그 수정 요청의 번호를 확인하고, 그 화에 `"uncounted": [번호]`를 넣은 뒤 push 합니다.
 ```powershell

@@ -90,6 +90,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
     .rv-bar i { display: block; height: 100%; background: var(--ok); }
     .rv-next { margin-block-start: 14px; border: 1px solid var(--accent); border-radius: var(--radius); padding: 14px 16px; }
     .rv-next b { color: var(--accent); }
+    .rv-next a { color: var(--accent); font-weight: 700; text-underline-offset: 3px; }
 
     .rv-eps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
     .rv-ep { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -116,6 +117,15 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
     .rv-quote { border-inline-start: 3px solid var(--line); padding-inline-start: 12px; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
     .rv-old { border-block-start: 1px solid var(--line); padding-block-start: 12px; display: grid; gap: 10px; }
     .rv-old h3 { font-size: .95rem; color: var(--muted); }
+
+    .rv-cand { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 12px; }
+    .rv-cand.none { padding-block-end: 8px; }
+    .rv-cand.on { border-color: var(--accent); }
+    .rv-cand audio { width: 100%; height: 40px; }
+    .rv .rv-radio { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; cursor: pointer; }
+    .rv-radio input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+    .rv textarea.short { min-height: 72px; }
+    .rv-tag { font-weight: 400; font-size: .85rem; color: var(--muted); margin-inline-start: 8px; }
 
     .rv-log { list-style: none; margin: 0; padding: 0; border-inline-start: 2px solid var(--line); display: grid; gap: 16px; }
     .rv-log li { padding-inline-start: 16px; position: relative; }
@@ -191,6 +201,26 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
       addConflict: { ko: '수정 작업이 이미 시작되어 덧붙일 수 없습니다. 최신 상태를 다시 불러왔습니다.', fa: 'کار اصلاح شروع شده و دیگر نمی‌توان موردی اضافه کرد. آخرین وضعیت دوباره بارگذاری شد.' },
       ev_revision_added: { ko: '{ep} — 수정 요청에 덧붙임', fa: '{ep} — افزودن مورد تکمیلی به درخواست اصلاح' },
       ev_revision_started: { ko: '{ep} — 수정 작업 시작', fa: '{ep} — شروع کار اصلاح' },
+      voices: { ko: '목소리 선택', fa: 'انتخاب صدا' },
+      voicesJump: { ko: '배우 목소리를 골라 주세요 ({n}명 남음) — 이 페이지 맨 아래에 있습니다', fa: 'لطفاً صدای بازیگران را انتخاب کنید ({n} شخصیت مانده) — پایین همین صفحه' },
+      voicesLead: { ko: '인물마다 후보를 들어 보고 하나를 골라 저장해 주세요. 저장한 뒤에도 바꿀 수 있습니다.', fa: 'برای هر شخصیت نمونه‌ها را بشنوید، یکی را انتخاب و ذخیره کنید. بعد از ذخیره هم می‌توانید انتخابتان را عوض کنید.' },
+      voicesNote: { ko: '여섯 살 사티아와 일곱 살 현의 목소리, 내레이터(의뢰인 본인 목소리)는 이 목록에 없습니다.', fa: 'صدای ساتیای شش‌ساله، هیونِ هفت‌ساله و راوی (صدای خود شما) در این فهرست نیست.' },
+      voicesFree: { ko: '목소리 선택은 화별 승인이나 수정 횟수와 관계가 없습니다.', fa: 'انتخاب صدا ربطی به تأیید قسمت‌ها یا تعداد اصلاح‌ها ندارد.' },
+      voicesCount: { ko: '{t}명 중 {n}명 저장함', fa: '{n} شخصیت از {t} ذخیره شده' },
+      voicesClosed: { ko: '목소리 선택이 마감되었습니다.', fa: 'انتخاب صدا بسته شده است.' },
+      voiceLang_ko: { ko: '한국어 대사', fa: 'دیالوگ کره‌ای' },
+      voiceLang_fa: { ko: '페르시아어 대사', fa: 'دیالوگ فارسی' },
+      voiceTodo: { ko: '선택 전', fa: 'انتخاب نشده' },
+      voiceChosen: { ko: '저장됨', fa: 'ذخیره شد' },
+      candidate: { ko: '후보 {n}', fa: 'نمونه‌ی {n}' },
+      voiceNone: { ko: '마음에 드는 것이 없음', fa: 'هیچ‌کدام را نمی‌پسندم' },
+      voiceNote: { ko: '의견 (선택)', fa: 'نظر (اختیاری)' },
+      voiceNoteHint: { ko: '예: 더 낮게, 더 젊게', fa: 'مثلاً: بم‌تر، جوان‌تر' },
+      voiceSave: { ko: '선택 저장', fa: 'ذخیره‌ی انتخاب' },
+      voiceChange: { ko: '바꾼 선택 저장', fa: 'ذخیره‌ی انتخاب جدید' },
+      voiceNow: { ko: '지금 선택: {p} — {d} 저장', fa: 'انتخاب فعلی: {p} — ذخیره در {d}' },
+      voiceNotYet: { ko: '아직 고르지 않았습니다.', fa: 'هنوز انتخاب نکرده‌اید.' },
+      voiceDone: { ko: '선택이 기록되었습니다.', fa: 'انتخاب شما ثبت شد.' },
       yourRequest: { ko: '수정 요청 내용', fa: 'متن درخواست اصلاح' },
       yourNote: { ko: '남기신 말', fa: 'یادداشت شما' },
       uncounted: { ko: '이 수정은 횟수에 넣지 않습니다.', fa: 'این اصلاح در شمارش حساب نمی‌شود.' },
@@ -229,6 +259,11 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
     const drafts = new Map<string, string>();                // 쓰던 수정 요청 (언어를 바꿔도 유지)
     const panels = new Map<string, 'approve' | 'revise'>();  // 화마다 열려 있는 확인 칸
     const videos = new Map<string, HTMLVideoElement>();      // 화·판마다 만든 영상 요소
+    const audios = new Map<string, HTMLAudioElement>();      // 목소리 후보마다 만든 재생 요소
+    const vPick = new Map<string, string>();                 // 인물마다 고르는 중인 후보 (아직 저장 전)
+    const vNote = new Map<string, string>();                 // 인물마다 쓰던 의견
+    const vOpen = new Set<string>();                         // 펼쳐 둔 인물
+    let vNotice: { c: string; key: string } | null = null;
 
     // ── 표기 ──
     const num = (n: number) => (lang === 'fa' ? new Intl.NumberFormat('fa-IR').format(n) : String(n));
@@ -415,6 +450,81 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
       return h('li', {}, det);
     }
 
+    // ── 배우 목소리 고르기 (화별 승인·수정 횟수와 무관) ──
+    async function saveVoice(c: any, choice: string, comment: string, btn: HTMLButtonElement, msg: HTMLElement) {
+      btn.disabled = true; msg.textContent = fmt('sending'); msg.className = 'muted';
+      try {
+        await api('/voice', { method: 'POST', body: JSON.stringify({ project: PROJECT, character: c.id, choice, comment, lang }) });
+        vPick.delete(c.id); vNote.delete(c.id);
+        vNotice = { c: c.id, key: 'voiceDone' };
+        await load();
+      } catch (ex: any) {
+        if (ex.status === 401) { lockNow(); return; }
+        if (ex.status === 409) { vNotice = { c: c.id, key: 'voicesClosed' }; await load(); return; }
+        btn.disabled = false; msg.textContent = fmt('network'); msg.className = 'err';
+      }
+    }
+
+    function voiceCard(c: any) {
+      const closed = state.voices.closed;
+      const saved = c.choice;
+      const name = (id: string) => (id === 'none' ? fmt('voiceNone') : fmt('candidate', { n: c.candidates.findIndex((k: any) => k.id === id) + 1 }));
+      const group = `rv-v-${c.id}`;
+      const msg = h('p', { role: 'status' });
+      const area = h('textarea', { id: `rv-vn-${c.id}`, class: 'short', maxlength: 500, dir: 'auto', placeholder: fmt('voiceNoteHint'), disabled: closed });
+      area.value = vNote.has(c.id) ? vNote.get(c.id)! : saved?.comment || '';
+      const pick = () => (vPick.has(c.id) ? vPick.get(c.id)! : saved?.choice || '');
+      const go = h('button', { class: 'rv-btn primary', type: 'button', onclick: () => saveVoice(c, pick(), area.value, go, msg) }, fmt(saved ? 'voiceChange' : 'voiceSave'));
+      const rows: HTMLElement[] = [];
+      const refresh = () => {   // 고르거나 쓸 때는 화면 전체를 다시 그리지 않는다 (재생과 글쓰기가 끊기지 않게)
+        rows.forEach(r => r.classList.toggle('on', r.dataset.id === pick()));
+        go.disabled = closed || !pick() || (pick() === (saved?.choice || '') && area.value.trim() === (saved?.comment || ''));
+      };
+      area.addEventListener('input', () => { vNote.set(c.id, area.value); refresh(); });
+      const row = (id: string, label: string, audio: HTMLAudioElement | null) => {
+        const radio = h('input', { type: 'radio', name: group, value: id, checked: pick() === id, disabled: closed });
+        radio.addEventListener('change', () => { vPick.set(c.id, id); refresh(); });
+        const r = h('div', { class: `rv-cand${audio ? '' : ' none'}`, 'data-id': id }, h('label', { class: 'rv-radio' }, radio, h('span', {}, label)), audio);
+        rows.push(r);
+        return r;
+      };
+      const body = h('div', { class: 'body' },
+        ...c.candidates.map((k: any, i: number) => {
+          let a = audios.get(k.id);
+          if (!a) {
+            a = h('audio', { controls: true, preload: 'none', controlslist: 'nodownload noplaybackrate', src: k.url });
+            a.addEventListener('play', () => { for (const o of audios.values()) if (o !== a) o.pause(); });   // 한 번에 하나만 들리게
+            a.addEventListener('error', () => { audios.delete(k.id); load(); }, { once: true });               // 주소는 12시간 뒤 만료 → 새 주소를 받는다
+            audios.set(k.id, a);
+          }
+          a.setAttribute('aria-label', `${tr(c.label)} · ${fmt('candidate', { n: i + 1 })}`);
+          return row(k.id, fmt('candidate', { n: i + 1 }), a);
+        }),
+        row('none', fmt('voiceNone'), null),
+        h('div', {}, h('label', { for: area.id }, fmt('voiceNote')), area),
+        h('p', { class: 'small muted' }, saved ? fmt('voiceNow', { p: name(saved.choice), d: dateTime(saved.at) }) : fmt('voiceNotYet')),
+        vNotice?.c === c.id ? h('p', { class: vNotice.key === 'voiceDone' ? 'done' : 'err', role: 'status' }, fmt(vNotice.key)) : null,
+        closed ? null : h('div', { class: 'rv-actions' }, go), closed ? null : msg);
+      refresh();
+      const det = h('details', { class: `rv-ep${saved ? '' : ' is-review'}`, open: vOpen.has(c.id) },
+        h('summary', {},
+          h('span', { class: 'name' }, tr(c.label), c.lang ? h('span', { class: 'rv-tag' }, fmt(`voiceLang_${c.lang}`)) : null),
+          h('span', { class: `rv-chip ${saved ? 'approved' : 'storyboard'}` }, fmt(saved ? 'voiceChosen' : 'voiceTodo'))), body);
+      det.addEventListener('toggle', () => { det.open ? vOpen.add(c.id) : vOpen.delete(c.id); });
+      return h('li', {}, det);
+    }
+
+    function voicesSection() {
+      const cs = state.voices?.characters;
+      if (!cs?.length) return null;
+      return h('section', { 'aria-labelledby': 'rv-h-voices' },
+        h('h2', { id: 'rv-h-voices' }, fmt('voices')),
+        h('p', {}, fmt(state.voices.closed ? 'voicesClosed' : 'voicesLead')),
+        h('p', { class: 'small muted' }, fmt('voicesNote'), ' ', fmt('voicesFree')),
+        h('p', { class: 'small' }, fmt('voicesCount', { n: cs.filter((c: any) => c.choice).length, t: cs.length })),
+        h('ul', { class: 'rv-eps' }, ...cs.map(voiceCard)));
+    }
+
     function timelineItems() {
       const label = (id: string) => tr(state.episodes.find((e: any) => e.id === id)?.label) || id;
       const items: { at: string; cls: string; text: string; when: string }[] = state.events.map((e: any) => ({
@@ -431,12 +541,14 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
       const approved = count('approved');
       const waiting = eps.filter((e: any) => e.status === 'review').sort((a: any, b: any) => (a.deliveries.at(-1).deadline < b.deliveries.at(-1).deadline ? -1 : 1));
       const log = timelineItems();
+      const voiceTodo = state.voices && !state.voices.closed ? state.voices.characters.filter((c: any) => !c.choice).length : 0;
       main.replaceChildren(...[
         h('h1', {}, tr(state.title)),
         tr(state.client) ? h('p', { class: 'muted' }, tr(state.client)) : null,
         h('section', { 'aria-labelledby': 'rv-h-sum' },
           h('h2', { id: 'rv-h-sum' }, fmt('overview')),
           waiting.length ? h('p', { class: 'rv-next' }, h('b', {}, fmt('nextLead')), h('br'), ...waiting.flatMap((e: any, i: number) => [i ? h('br') : null, fmt('nextLine', { ep: tr(e.label), d: dateTime(e.deliveries.at(-1).deadline) })])) : null,
+          voiceTodo ? h('p', { class: 'rv-next' }, h('a', { href: '#rv-h-voices' }, fmt('voicesJump', { n: voiceTodo }))) : null,
           h('div', { class: 'rv-sum' },
             h('div', {}, h('b', {}, num(approved)), h('span', {}, fmt('sumApproved', { t: eps.length }))),
             h('div', {}, h('b', {}, num(waiting.length)), h('span', {}, fmt('sumReview'))),
@@ -445,18 +557,19 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
         h('section', { 'aria-labelledby': 'rv-h-eps' }, h('h2', { id: 'rv-h-eps' }, fmt('episodes')), h('ul', { class: 'rv-eps' }, ...eps.map(episodeCard))),
         h('section', { 'aria-labelledby': 'rv-h-log' }, h('h2', { id: 'rv-h-log' }, fmt('timeline')),
           log.length ? h('ol', { class: 'rv-log' }, ...log.map(i => h('li', { class: i.cls }, h('time', {}, i.when), i.text))) : h('p', { class: 'muted' }, fmt('noLog'))),
+        voicesSection(),
         h('footer', { class: 'rv-foot' }, h('p', { class: 'small muted' }, fmt('kst')), h('button', { class: 'rv-btn link', type: 'button', onclick: lockNow }, fmt('lock')))
       ].filter(Boolean) as Node[]);
     }
 
-    function lockNow() { token = null; state = null; videos.clear(); store.del(TOKEN_KEY); render(); }
+    function lockNow() { token = null; state = null; videos.clear(); for (const a of audios.values()) a.pause(); audios.clear(); store.del(TOKEN_KEY); render(); }
     function render() { applyLang(); state ? renderMain() : renderLock(); }
 
     let first = true;
     async function load() {
       try {
         state = await api(`/state?project=${encodeURIComponent(PROJECT)}`);
-        if (first) { first = false; for (const e of state.episodes) if (e.status === 'review') open.add(e.id); }   // 확인할 화는 처음부터 펼쳐 둔다
+        if (first) { first = false; for (const e of state.episodes) if (e.status === 'review') open.add(e.id); for (const c of state.voices?.characters || []) if (!c.choice) vOpen.add(c.id); }   // 확인할 화는 처음부터 펼쳐 둔다
         render();
       } catch (ex: any) {
         state = null;
