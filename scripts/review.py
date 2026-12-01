@@ -20,7 +20,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "review-data"
 KST = dt.timezone(dt.timedelta(hours=9))
-TYPE_KO = {"delivered": "납품", "approved": "승인", "revision_requested": "수정 요청"}
+TYPE_KO = {"delivered": "납품", "approved": "승인", "revision_requested": "수정 요청", "revision_added": "수정 요청에 덧붙임", "revision_started": "수정 착수"}
 STATUS_KO = {"storyboard": "스토리보드 대기", "production": "제작 중", "review": "확인 대기", "revising": "수정 중", "approved": "승인"}
 
 
@@ -106,6 +106,8 @@ def cmd_push(api, token, name):
     print(f"반영했습니다 ({kst(res['at'])} 한국 시간).")
     for d in res["delivered"]:
         print(f"  새 납품으로 기록: {d['episode']} 화 {d['version']}차 — 지금부터 검수 기간이 시작됩니다. 의뢰인에게 알려 주세요.")
+    for d in res.get("started", []):
+        print(f"  수정 착수로 기록: {d['episode']} 화 {d['version']}차 — 지금부터 의뢰인은 이 수정 요청에 덧붙일 수 없습니다.")
     if res["passwordChanged"]:
         print("  비밀번호를 새로 설정했습니다. 의뢰인은 새 비밀번호로 다시 들어와야 합니다.")
 
@@ -142,6 +144,10 @@ def cmd_status(api, token, name):
         print(f"{e['label']['ko']:<16} {STATUS_KO[e['status']]}{extra} · 수정 {e['revisionsUsed']}/{e['freeRevisions']}")
         if last and last["response"] and last["response"]["comment"]:
             print(f"    └ [{last['response']['id']}] {last['response']['comment']}")
+        for a in (last or {}).get("additions", []):
+            print(f"    └ [{a['id']}] (덧붙임 {kst(a['at'])}) {a['comment']}")
+        if last and last.get("addOpen"):
+            print('    · 의뢰인이 아직 덧붙일 수 있습니다. 수정을 시작할 때 이 납품에 "revisionStarted": true 를 넣고 push 하세요.')
 
 
 def main():

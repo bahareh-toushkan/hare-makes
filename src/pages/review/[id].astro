@@ -182,6 +182,15 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
       savedApprove: { ko: '승인이 기록되었습니다.', fa: 'تأیید شما ثبت شد.' },
       savedRevise: { ko: '수정 요청이 기록되었습니다.', fa: 'درخواست اصلاح ثبت شد.' },
       conflict: { ko: '이미 답하셨거나 검수 기간이 지났습니다. 최신 상태를 다시 불러왔습니다.', fa: 'قبلاً پاسخ داده‌اید یا مهلت بازبینی تمام شده است. آخرین وضعیت دوباره بارگذاری شد.' },
+      addLabel: { ko: '빠뜨린 내용 덧붙이기', fa: 'افزودن مورد جاافتاده' },
+      addHint: { ko: '수정 작업이 시작되기 전까지 덧붙일 수 있습니다. 덧붙인 내용은 같은 수정 회차에 들어가며, 보낸 글은 고치거나 지울 수 없습니다.', fa: 'تا پیش از شروع کار اصلاح می‌توانید مواردی اضافه کنید. این موارد جزو همین نوبت اصلاح حساب می‌شود و متن ارسال‌شده قابل ویرایش یا حذف نیست.' },
+      addGo: { ko: '덧붙여 보내기', fa: 'ارسال مورد تکمیلی' },
+      savedAdd: { ko: '덧붙인 내용이 기록되었습니다.', fa: 'مورد تکمیلی ثبت شد.' },
+      added: { ko: '덧붙인 내용', fa: 'مورد تکمیلی' },
+      addClosed: { ko: '{d}에 수정 작업이 시작되었습니다. 추가 요청은 다음 회차에 반영됩니다.', fa: 'کار اصلاح در {d} شروع شد. درخواست‌های تازه در نوبت بعدی اعمال می‌شود.' },
+      addConflict: { ko: '수정 작업이 이미 시작되어 덧붙일 수 없습니다. 최신 상태를 다시 불러왔습니다.', fa: 'کار اصلاح شروع شده و دیگر نمی‌توان موردی اضافه کرد. آخرین وضعیت دوباره بارگذاری شد.' },
+      ev_revision_added: { ko: '{ep} — 수정 요청에 덧붙임', fa: '{ep} — افزودن مورد تکمیلی به درخواست اصلاح' },
+      ev_revision_started: { ko: '{ep} — 수정 작업 시작', fa: '{ep} — شروع کار اصلاح' },
       yourRequest: { ko: '수정 요청 내용', fa: 'متن درخواست اصلاح' },
       yourNote: { ko: '남기신 말', fa: 'یادداشت شما' },
       uncounted: { ko: '이 수정은 횟수에 넣지 않습니다.', fa: 'این اصلاح در شمارش حساب نمی‌شود.' },
@@ -297,15 +306,15 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
       return hrs >= 24 ? fmt('remain', { d: Math.floor(hrs / 24), h: hrs % 24 }) : fmt('remainH', { h: hrs });
     }
 
-    async function send(ep: any, action: 'approve' | 'revise', comment: string, btn: HTMLButtonElement, err: HTMLElement) {
+    async function send(ep: any, action: 'approve' | 'revise' | 'add', comment: string, btn: HTMLButtonElement, err: HTMLElement) {
       btn.disabled = true; err.textContent = fmt('sending'); err.className = 'muted';
       try {
         await api('/respond', { method: 'POST', body: JSON.stringify({ project: PROJECT, episode: ep.id, action, comment, lang }) });
-        drafts.delete(ep.id); panels.delete(ep.id);
-        notice = { ep: ep.id, key: action === 'approve' ? 'savedApprove' : 'savedRevise' };
+        drafts.delete(action === 'add' ? `add:${ep.id}` : ep.id); panels.delete(ep.id);
+        notice = { ep: ep.id, key: { approve: 'savedApprove', revise: 'savedRevise', add: 'savedAdd' }[action] };
         await load();
       } catch (ex: any) {
-        if (ex.status === 409) { panels.delete(ep.id); notice = { ep: ep.id, key: 'conflict' }; await load(); return; }
+        if (ex.status === 409) { panels.delete(ep.id); notice = { ep: ep.id, key: action === 'add' ? 'addConflict' : 'conflict' }; await load(); return; }
         if (ex.status === 401) { lockNow(); return; }
         btn.disabled = false; err.textContent = fmt('network'); err.className = 'err';   // 쓴 글은 그대로 둔다
       }
@@ -342,7 +351,30 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
       return h('div', {},
         h('p', { class: 'small muted' }, fmt(d.response.type === 'approved' ? 'yourNote' : 'yourRequest'), ' — ', dateTime(d.response.at)),
         h('p', { class: 'rv-quote' }, d.response.comment),
-        d.response.counted === false ? h('p', { class: 'small muted' }, fmt('uncounted')) : null);
+        d.response.counted === false ? h('p', { class: 'small muted' }, fmt('uncounted')) : null,
+        ...(d.additions || []).flatMap((a: any) => [
+          h('p', { class: 'small muted' }, fmt('added'), ' — ', dateTime(a.at)),
+          h('p', { class: 'rv-quote' }, a.comment)]));
+    }
+
+    // 수정 요청을 보낸 뒤 빠뜨린 것을 덧붙이는 칸. 제작자가 수정에 착수하면 닫힌다.
+    function addArea(ep: any, d: any) {
+      if (d.startedAt) return h('p', { class: 'small muted' }, fmt('addClosed', { d: dateTime(d.startedAt) }));
+      if (!d.addOpen) return null;
+      const key = `add:${ep.id}`;
+      const err = h('p', { role: 'alert' });
+      const area = h('textarea', { id: `rv-a-${ep.id}`, maxlength: 4000, dir: 'auto', placeholder: fmt('reviseHint') });
+      area.style.minHeight = '80px';
+      area.value = drafts.get(key) || '';
+      area.addEventListener('input', () => drafts.set(key, area.value));
+      const go = h('button', { class: 'rv-btn', type: 'button', onclick: () => {
+        if (!area.value.trim()) { err.textContent = fmt('reviseEmpty'); err.className = 'err'; area.focus(); return; }
+        send(ep, 'add', area.value, go, err);
+      } }, fmt('addGo'));
+      return h('div', { class: 'rv-panel' },
+        h('div', {}, h('label', { for: area.id }, fmt('addLabel')), area),
+        h('p', { class: 'small muted' }, fmt('addHint')),
+        h('div', { class: 'rv-actions' }, go), err);
     }
 
     function episodeCard(ep: any) {
@@ -370,8 +402,9 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
         if (ep.deemed) body.append(h('p', { class: 'muted' }, fmt('deemed')));
         if (ep.status === 'revising') body.append(h('p', { class: 'muted' }, fmt('revisingNote')));
         const rb = responseBlock(latest); if (rb) body.append(rb);
-        if (notice?.ep === ep.id) body.append(h('p', { class: notice.key === 'conflict' ? 'err' : 'done', role: 'status' }, fmt(notice.key)));
+        if (notice?.ep === ep.id) body.append(h('p', { class: notice.key.endsWith('onflict') ? 'err' : 'done', role: 'status' }, fmt(notice.key)));
         if (ep.status === 'review') body.append(actionArea(ep));
+        if (ep.status === 'revising') { const aa = addArea(ep, latest); if (aa) body.append(aa); }
         const olds = ep.deliveries.slice(0, -1).reverse();
         if (olds.length) body.append(h('div', { class: 'rv-old' }, h('h3', {}, fmt('older')),
           ...olds.map((d: any) => h('div', {}, h('p', { class: 'small' }, `${fmt('delivery', { n: d.version })} — ${dateTime(d.deliveredAt)}`), responseBlock(d)))));

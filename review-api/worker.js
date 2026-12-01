@@ -13,6 +13,7 @@ const KST = 9 * 3600 * 1000;
 const SESSION_DAYS = 1;   // 비밀번호를 넣은 뒤 그 브라우저에서 다시 묻지 않는 기간
 const VIDEO_URL_HOURS = 12;
 const MAX_COMMENT = 4000;
+const MAX_ADDITIONS = 20;   // 수정 요청 한 번에 덧붙일 수 있는 글 수
 const LOGIN_WINDOW_MIN = 15;
 const LOGIN_MAX_FAILS = 8;
 
@@ -70,14 +71,19 @@ function derive(data, events, nowISO) {
     const deliveries = (ep.deliveries || []).map(d => {
       const del = evs.find(e => e.type === 'delivered' && e.version === d.version);
       const resp = evs.find(e => e.version === d.version && (e.type === 'approved' || e.type === 'revision_requested'));
+      const started = evs.find(e => e.type === 'revision_started' && e.version === d.version);
       return {
         version: d.version, video: d.video, note: d.note || null,
         deliveredAt: del ? del.at : null,
         deadline: del ? reviewDeadline(del.at, reviewDays) : null,
-        response: resp ? { id: resp.id, type: resp.type, at: resp.at, comment: resp.comment, counted: resp.type === 'revision_requested' ? !uncounted.has(resp.id) : undefined } : null
+        response: resp ? { id: resp.id, type: resp.type, at: resp.at, comment: resp.comment, counted: resp.type === 'revision_requested' ? !uncounted.has(resp.id) : undefined } : null,
+        // 수정 요청에 덧붙인 글. 같은 수정 회차로 치고, 제작자가 수정에 착수하면(startedAt) 더 받지 않는다.
+        additions: evs.filter(e => e.type === 'revision_added' && e.version === d.version).map(e => ({ id: e.id, at: e.at, comment: e.comment })),
+        startedAt: started ? started.at : null
       };
     }).filter(d => d.deliveredAt).sort((a, b) => a.version - b.version);
     const latest = deliveries[deliveries.length - 1] || null;
+    for (const d of deliveries) d.addOpen = d === latest && d.response?.type === 'revision_requested' && !d.startedAt;
     const revisionsUsed = evs.filter(e => e.type === 'revision_requested' && !uncounted.has(e.id)).length;
     let status, approvedAt = null, deemed = false;
     if (!latest) status = ep.stage === 'production' ? 'production' : 'storyboard';
@@ -174,14 +180,28 @@ async function respond(request, env) {
   const body = await request.json().catch(() => ({}));
   const row = await requireSession(request, env, body.project);
   const data = JSON.parse(row.data);
-  const action = body.action === 'approve' ? 'approved' : body.action === 'revise' ? 'revision_requested' : null;
+  const action = { approve: 'approved', revise: 'revision_requested', add: 'revision_added' }[body.action] || null;
   const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
   if (!action) throw new HttpError(400, 'bad_request');
   if (comment.length > MAX_COMMENT) throw new HttpError(400, 'too_long');
-  if (action === 'revision_requested' && !comment) throw new HttpError(400, 'comment_required');
+  if (action !== 'approved' && !comment) throw new HttpError(400, 'comment_required');
   const now = new Date().toISOString();
   const ep = derive(data, await listEvents(env, body.project), now).episodes.find(e => e.id === body.episode);
   if (!ep) throw new HttpError(404, 'not_found');
+  const meta = [body.lang === 'fa' ? 'fa' : 'ko', request.headers.get('CF-Connecting-IP') || '', (request.headers.get('User-Agent') || '').slice(0, 300)];
+  if (action === 'revision_added') {
+    // 덧붙이기: 수정 요청을 보낸 판에만, 제작자가 착수하기 전까지. 착수 기록이 그 사이에 생기면 넣지 않는다.
+    const latest = ep.deliveries[ep.deliveries.length - 1];
+    if (!latest?.addOpen) throw new HttpError(409, 'add_closed');
+    if (latest.additions.length >= MAX_ADDITIONS) throw new HttpError(409, 'add_closed');
+    const res = await env.DB.prepare(
+      `INSERT INTO events (project, episode, version, type, comment, at, lang, ip, ua)
+       SELECT ?1, ?2, ?3, 'revision_added', ?4, ?5, ?6, ?7, ?8
+       WHERE NOT EXISTS (SELECT 1 FROM events WHERE project = ?1 AND episode = ?2 AND version = ?3 AND type = 'revision_started')`
+    ).bind(body.project, ep.id, latest.version, comment, now, ...meta).run();
+    if (!res.meta.changes) throw new HttpError(409, 'add_closed');
+    return { ok: true, at: now };
+  }
   if (ep.status !== 'review') throw new HttpError(409, 'not_in_review');   // 이미 답했거나, 기간이 지났거나, 납품 전
   const version = ep.deliveries[ep.deliveries.length - 1].version;
   // 같은 판에 답이 이미 있으면 넣지 않는다 (두 번 누르거나 두 기기에서 동시에 눌러도 한 줄만 남는다)
@@ -189,8 +209,7 @@ async function respond(request, env) {
     `INSERT INTO events (project, episode, version, type, comment, at, lang, ip, ua)
      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
      WHERE NOT EXISTS (SELECT 1 FROM events WHERE project = ?1 AND episode = ?2 AND version = ?3 AND type IN ('approved', 'revision_requested'))`
-  ).bind(body.project, ep.id, version, action, comment, now, body.lang === 'fa' ? 'fa' : 'ko',
-    request.headers.get('CF-Connecting-IP') || '', (request.headers.get('User-Agent') || '').slice(0, 300)).run();
+  ).bind(body.project, ep.id, version, action, comment, now, ...meta).run();
   if (!res.meta.changes) throw new HttpError(409, 'not_in_review');
   return { ok: true, at: now };
 }
@@ -258,6 +277,14 @@ async function putProject(request, env, id) {
       return json({ error: 'invalid', details: [`${ep.id} v${d.version}: v${d.version - 1}에 수정 요청이 없어 새 판을 낼 수 없습니다`] }, 400);
     fresh.push({ episode: ep.id, version: d.version });
   }
+  // 수정 착수 표시(revisionStarted)를 처음 본 판은 그 시각을 기록한다. 이때부터 의뢰인은 그 수정 요청에 덧붙일 수 없다.
+  const started = [];
+  for (const ep of data.episodes) for (const d of ep.deliveries || []) {
+    if (!d.revisionStarted || events.some(e => e.episode === ep.id && e.version === d.version && e.type === 'revision_started')) continue;
+    if (!events.some(e => e.episode === ep.id && e.version === d.version && e.type === 'revision_requested'))
+      return json({ error: 'invalid', details: [`${ep.id} v${d.version}: 수정 요청이 없어 revisionStarted를 켤 수 없습니다`] }, 400);
+    started.push({ episode: ep.id, version: d.version });
+  }
   // 비밀번호가 그대로면 건드리지 않는다 (바뀌면 의뢰인이 다시 로그인해야 하므로, 데이터 파일에 남겨 둔 채 여러 번 반영해도 괜찮게)
   let salt = old?.pass_salt, hash = old?.pass_hash, passwordChanged = false;
   if (password != null && !(old && safeEqual(await hashPassword(String(password), old.pass_salt), old.pass_hash))) {
@@ -267,10 +294,11 @@ async function putProject(request, env, id) {
     env.DB.prepare(`INSERT INTO projects (id, data, pass_salt, pass_hash, updated_at) VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT (id) DO UPDATE SET data = excluded.data, pass_salt = excluded.pass_salt, pass_hash = excluded.pass_hash, updated_at = excluded.updated_at`)
       .bind(id, JSON.stringify(data), salt, hash, now),
-    ...fresh.map(f => env.DB.prepare(`INSERT INTO events (project, episode, version, type, at) VALUES (?, ?, ?, 'delivered', ?)`).bind(id, f.episode, f.version, now))
+    ...fresh.map(f => env.DB.prepare(`INSERT INTO events (project, episode, version, type, at) VALUES (?, ?, ?, 'delivered', ?)`).bind(id, f.episode, f.version, now)),
+    ...started.map(f => env.DB.prepare(`INSERT INTO events (project, episode, version, type, at) VALUES (?, ?, ?, 'revision_started', ?)`).bind(id, f.episode, f.version, now))
   ];
   await env.DB.batch(stmts);
-  return json({ ok: true, at: now, delivered: fresh, passwordChanged }, 200);
+  return json({ ok: true, at: now, delivered: fresh, started, passwordChanged }, 200);
 }
 
 async function exportProject(env, id) {
