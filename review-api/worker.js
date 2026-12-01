@@ -10,7 +10,7 @@
 // 기록 원칙: 납품·승인·수정 요청의 시각은 모두 이 서버의 시계(UTC)로 찍고, 한 번 쓴 줄은 고치거나 지우지 않는다.
 
 const KST = 9 * 3600 * 1000;
-const SESSION_DAYS = 30;
+const SESSION_DAYS = 1;   // 비밀번호를 넣은 뒤 그 브라우저에서 다시 묻지 않는 기간
 const VIDEO_URL_HOURS = 12;
 const MAX_COMMENT = 4000;
 const LOGIN_WINDOW_MIN = 15;
@@ -118,6 +118,7 @@ async function requireSession(request, env, projectId) {
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   const [exp, sig] = token.split('.');
   if (!row || !exp || !sig || Number(exp) < Date.now()) throw new HttpError(401, 'auth');
+  if (Number(exp) > Date.now() + SESSION_DAYS * 86400000) throw new HttpError(401, 'auth');   // 기간을 줄이기 전에 받은 긴 토큰은 받지 않는다
   const good = await sessionToken(env, projectId, row.pass_hash, exp);
   if (!safeEqual(good, token)) throw new HttpError(401, 'auth');
   return row;
