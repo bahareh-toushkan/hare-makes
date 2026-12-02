@@ -64,6 +64,7 @@ async function hashPassword(password, saltHex) {
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;          // 프로젝트 id: satiya-ab12cd34
 const FILE_RE = /^[a-z0-9][a-z0-9._-]*\.mp4$/;       // 영상 파일 이름: r1-v1.mp4
 const SUBS_RE = /^[a-z0-9][a-z0-9._-]*\.vtt$/;       // 자막 파일 이름: e1-p1.ko.vtt
+const SRT_RE = /^[a-z0-9][a-z0-9._-]*\.srt$/;        // 내려받기용 자막 파일 이름: e1-p2.fa-ko.srt
 const AUDIO_RE = /^[a-z0-9][a-z0-9._-]*\.mp3$/;      // 목소리 후보 파일 이름: king_1.mp3
 
 /** 납품 시각에서 검수 마감 시각을 구한다: 납품일 다음 날부터 세어 days일째 되는 날의 한국 시간 23:59:59. */
@@ -84,7 +85,7 @@ function derive(data, events, nowISO) {
       const resp = evs.find(e => e.version === d.version && (e.type === 'approved' || e.type === 'revision_requested'));
       const started = evs.find(e => e.type === 'revision_started' && e.version === d.version);
       return {
-        version: d.version, video: d.video, note: d.note || null, subs: d.subs || null,
+        version: d.version, video: d.video, note: d.note || null, subs: d.subs || null, download: !!d.download, subsFile: d.subsFile || null,
         deliveredAt: del ? del.at : null,
         deadline: del ? reviewDeadline(del.at, reviewDays) : null,
         response: resp ? { id: resp.id, type: resp.type, at: resp.at, comment: resp.comment, counted: resp.type === 'revision_requested' ? !uncounted.has(resp.id) : undefined } : null,
@@ -98,7 +99,7 @@ function derive(data, events, nowISO) {
     const previews = (ep.previews || []).map(p => {
       const posted = evs.find(e => e.type === 'preview_posted' && e.version === p.n);
       return {
-        n: p.n, video: p.video, note: p.note || null, subs: p.subs || null, postedAt: posted ? posted.at : null,
+        n: p.n, video: p.video, note: p.note || null, subs: p.subs || null, download: !!p.download, subsFile: p.subsFile || null, postedAt: posted ? posted.at : null,
         comments: evs.filter(e => e.type === 'preview_comment' && e.version === p.n).map(e => ({ id: e.id, at: e.at, comment: e.comment }))
       };
     }).filter(p => p.postedAt).sort((a, b) => a.n - b.n);
@@ -212,6 +213,10 @@ async function state(request, env, url) {
     const sig = await hmac(env.SESSION_SECRET, `video:${project}/${del.video}:${exp}`);
     del.videoUrl = `${url.origin}/video/${project}/${del.video}?exp=${exp}&sig=${sig}`;
     delete del.video;
+    // 내려받기는 그 영상 항목에 "download": true 를 넣었을 때만 연다. 같은 서명 주소에 dl=1을 붙이면 저장용으로 나간다.
+    if (del.download) del.downloadUrl = `${del.videoUrl}&dl=1`;
+    delete del.download;
+    if (del.subsFile) { const o = await env.VIDEOS.get(`${project}/${del.subsFile}`); del.subsFile = o ? await o.text() : null; }
     // 자막은 글자 그대로 함께 보낸다 (작은 글 파일이라 따로 주소를 만들지 않는다. 파일 이름은 보내지 않는다)
     if (del.subs) {
       const out = {};
@@ -304,7 +309,7 @@ async function media(request, env, url, kind, project, file) {
   const head = await env.VIDEOS.head(key);
   if (!head) return new Response('Not found', { status: 404 });
   const size = head.size;
-  const headers = { 'Content-Type': kind === 'video' ? 'video/mp4' : 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'Content-Disposition': 'inline' };
+  const headers = { 'Content-Type': kind === 'video' ? 'video/mp4' : 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'Content-Disposition': url.searchParams.get('dl') === '1' ? `attachment; filename="${file}"` : 'inline' };
   const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
   if (m && (m[1] || m[2])) {                        // 휴대폰 브라우저는 영상을 조각(Range)으로 받는다
     let start, end;
@@ -340,6 +345,7 @@ function validateData(data) {
     for (const p of ep.previews || []) if (!FILE_RE.test(p.video || '')) errs.push(`${ep.id} 중간 확인 ${p.n}: video 파일 이름이 잘못됐습니다 (${p.video})`);
     for (const x of [...(ep.deliveries || []), ...(ep.previews || [])]) for (const [l, f] of Object.entries(x.subs || {}))
       if (!['ko', 'fa'].includes(l) || !SUBS_RE.test(f || '')) errs.push(`${ep.id}: subs는 ko, fa에 .vtt 파일 이름 (${l}: ${f})`);
+    for (const x of [...(ep.deliveries || []), ...(ep.previews || [])]) if (x.subsFile != null && !SRT_RE.test(x.subsFile)) errs.push(`${ep.id}: subsFile은 .srt 파일 이름 (${x.subsFile})`);
   }
   if (data.voices) {
     const cids = new Set();
@@ -391,6 +397,8 @@ async function putProject(request, env, id) {
   }
   for (const ep of data.episodes) for (const x of [...(ep.deliveries || []), ...(ep.previews || [])]) for (const f of Object.values(x.subs || {}))
     if (!(await env.VIDEOS.head(`${id}/${f}`))) return json({ error: 'invalid', details: [`${ep.id}: 자막 ${f}가 아직 올라가지 않았습니다. 먼저 subs 명령으로 올리세요`] }, 400);
+  for (const ep of data.episodes) for (const x of [...(ep.deliveries || []), ...(ep.previews || [])])
+    if (x.subsFile && !(await env.VIDEOS.head(`${id}/${x.subsFile}`))) return json({ error: 'invalid', details: [`${ep.id}: 자막 ${x.subsFile}가 아직 올라가지 않았습니다. 먼저 subs 명령으로 올리세요`] }, 400);
   for (const c of data.voices?.characters || []) for (const k of c.candidates)
     if (!(await env.VIDEOS.head(`${id}/${k.file}`))) return json({ error: 'invalid', details: [`voices ${c.id}: 음성 ${k.file}가 아직 올라가지 않았습니다. 먼저 audio 명령으로 올리세요`] }, 400);
   // 수정 착수 표시(revisionStarted)를 처음 본 판은 그 시각을 기록한다. 이때부터 의뢰인은 그 수정 요청에 덧붙일 수 없다.
@@ -452,10 +460,11 @@ export default {
           return json({ ok: true, size: obj.size }, 200);
         }
         if (parts[1] === 'subs' && parts.length === 4 && request.method === 'PUT') {
-          if (!ID_RE.test(parts[2]) || !SUBS_RE.test(parts[3])) throw new HttpError(400, 'bad_name');
+          const srt = SRT_RE.test(parts[3]);   // .srt는 의뢰인이 내려받는 파일(subsFile), .vtt는 재생기에 붙는 자막(subs)
+          if (!ID_RE.test(parts[2]) || !(srt || SUBS_RE.test(parts[3]))) throw new HttpError(400, 'bad_name');
           const text = await request.text();   // 자막은 오타를 고칠 수 있게 덮어쓰기를 허용한다
-          if (!text.startsWith('WEBVTT') || text.length > MAX_SUBS_BYTES) throw new HttpError(400, 'bad_subs');
-          await env.VIDEOS.put(`${parts[2]}/${parts[3]}`, text, { httpMetadata: { contentType: 'text/vtt; charset=utf-8' } });
+          if (!(srt ? text.includes('-->') : text.startsWith('WEBVTT')) || text.length > MAX_SUBS_BYTES) throw new HttpError(400, 'bad_subs');
+          await env.VIDEOS.put(`${parts[2]}/${parts[3]}`, text, { httpMetadata: { contentType: srt ? 'application/x-subrip; charset=utf-8' : 'text/vtt; charset=utf-8' } });
           return json({ ok: true, size: text.length }, 200);
         }
         if (parts[1] === 'audio' && parts.length === 4 && request.method === 'PUT') {

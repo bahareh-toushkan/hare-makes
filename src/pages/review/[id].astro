@@ -116,6 +116,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
     .rv-meta dd { margin: 0; }
     .rv-actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .rv-actions .rv-btn { flex: 1 1 140px; }
+    a.rv-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; padding-block: 8px; }
     .rv-panel { display: grid; gap: 12px; border-block-start: 1px solid var(--line); padding-block-start: 14px; }
     .rv-quote { border-inline-start: 3px solid var(--line); padding-inline-start: 12px; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
     .rv-old { border-block-start: 1px solid var(--line); padding-block-start: 12px; display: grid; gap: 10px; }
@@ -174,6 +175,8 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
       postedAt: { ko: '올린 날', fa: 'تاریخ بارگذاری' },
       subsHint: { ko: '자막은 영상 아래쪽의 자막(CC) 단추로 켜고 끄거나 언어를 바꿀 수 있습니다.', fa: 'زیرنویس را می‌توانید با دکمه‌ی زیرنویس (CC) در پایین ویدیو روشن، خاموش یا عوض کنید.' },
       subs_ko: { ko: '한국어', fa: 'کره‌ای' },
+      dlVideo: { ko: '영상 내려받기', fa: 'دانلود ویدیو' },
+      dlSubs: { ko: '자막 내려받기 (한국어+페르시아어)', fa: 'دانلود زیرنویس (فارسی + کره‌ای)' },
       subs_fa: { ko: '페르시아어', fa: 'فارسی' },
       commentLabel: { ko: '의견 남기기', fa: 'نظر شما' },
       commentGo: { ko: '의견 보내기', fa: 'ارسال نظر' },
@@ -282,6 +285,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
     const drafts = new Map<string, string>();                // 쓰던 수정 요청 (언어를 바꿔도 유지)
     const panels = new Map<string, 'approve' | 'revise'>();  // 화마다 열려 있는 확인 칸
     const videos = new Map<string, HTMLVideoElement>();      // 화·판마다 만든 영상 요소
+    const subFiles = new Map<string, string>();               // 내려받기용 자막의 blob 주소
     const audios = new Map<string, HTMLAudioElement>();      // 목소리 후보마다 만든 재생 요소
     const vPick = new Map<string, string>();                 // 인물마다 고르는 중인 후보 (아직 저장 전)
     const vNote = new Map<string, string>();                 // 인물마다 쓰던 의견
@@ -458,12 +462,24 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
       return v;
     }
 
+    // 내려받기 단추: 영상은 저장용 주소로, 자막은 받아 둔 글자를 srt 파일로 (메모장·재생기에서 글자가 깨지지 않게 BOM을 붙인다)
+    function downloadRow(vKey: string, d: any) {
+      if (!d.downloadUrl && !d.subsFile) return null;
+      const name = vKey.replace(':', '-');
+      let sUrl = subFiles.get(vKey);
+      if (d.subsFile && !sUrl) { sUrl = URL.createObjectURL(new Blob(['\ufeff', d.subsFile], { type: 'application/x-subrip' })); subFiles.set(vKey, sUrl); }
+      return h('div', { class: 'rv-actions rv-dl' },
+        d.downloadUrl ? h('a', { class: 'rv-btn', href: d.downloadUrl, download: `${name}.mp4` }, fmt('dlVideo')) : null,
+        d.subsFile ? h('a', { class: 'rv-btn', href: sUrl, download: `${name}.fa-ko.srt` }, fmt('dlSubs')) : null);
+    }
+
     // 중간 확인: 정식 납품 전의 영상. 승인·수정 요청 대신 의견만 받는다.
     function previewBlock(ep: any, p: any) {
       const out: (Node | null)[] = [
         h('p', { class: 'rv-pre' }, h('b', {}, fmt('previewLead')), ' ', fmt('previewFree')),
         videoEl(`${ep.id}:p${p.n}`, p, `${tr(ep.label)} · ${fmt('preview', { n: p.n })}`),
         p.subs ? h('p', { class: 'small muted' }, fmt('subsHint')) : null,
+        downloadRow(`${ep.id}:p${p.n}`, p),
         h('dl', { class: 'rv-meta' }, h('dt', {}, fmt('postedAt')), h('dd', {}, `${dateTime(p.postedAt)} (${fmt('preview', { n: p.n })})`)),
         tr(p.note) ? h('p', {}, tr(p.note)) : null,
         ...p.comments.flatMap((c: any) => [h('p', { class: 'small muted' }, fmt('yourComment'), ' — ', dateTime(c.at)), h('p', { class: 'rv-quote' }, c.comment)]),
@@ -496,6 +512,8 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
       else {
         body.append(videoEl(`${ep.id}:${latest.version}`, latest, `${tr(ep.label)} · ${fmt('delivery', { n: latest.version })}`));
         if (latest.subs) body.append(h('p', { class: 'small muted' }, fmt('subsHint')));
+        const dl = downloadRow(`${ep.id}:${latest.version}`, latest);
+        if (dl) body.append(dl);
         const meta = h('dl', { class: 'rv-meta' },
           h('dt', {}, fmt('deliveredAt')), h('dd', {}, `${dateTime(latest.deliveredAt)} (${fmt('delivery', { n: latest.version })})`));
         if (ep.status === 'review') meta.append(h('dt', {}, fmt('deadline')), h('dd', {}, `${dateTime(latest.deadline)} (${remainText(latest.deadline)})`));

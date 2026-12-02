@@ -55,6 +55,18 @@ python scripts/review.py subs satiya e1-p1.fa "D:\자막\ep01.fa.srt"
 ```
 그 영상 항목(`previews`나 `deliveries`)에 `"subs": { "ko": "e1-p1.ko.vtt", "fa": "e1-p1.fa.vtt" }`를 넣고 push 합니다. 자막은 같은 이름으로 다시 올리면 덮어씁니다(오타 수정용). 자막도 로그인한 사람에게만 나갑니다.
 
+### 영상·자막 내려받기 단추
+내려받기는 기본으로 닫혀 있습니다. 그 영상 항목(`previews`나 `deliveries`)에 `"download": true`를 넣고 push 하면 영상 아래에 "영상 내려받기" 단추가 생깁니다(올린 mp4 그대로).
+
+두 언어가 함께 든 자막 파일을 내려받게 하려면 이름을 `.srt`로 끝내서 올리고, 그 항목에 `"subsFile"`을 넣습니다. 이 파일은 고치지 않고 그대로 나갑니다.
+```powershell
+python scripts/review.py subs satiya e1-p2.fa-ko.srt "D:\자막\ep01.fa-ko.srt"
+```
+```json
+{ "n": 2, "video": "e1-p2.mp4", "download": true, "subsFile": "e1-p2.fa-ko.srt" }
+```
+중간 확인 영상을 새 버전으로 바꿀 때는 덮어쓰지 않고 다음 번호(`p2`)로 올립니다. 화면에는 가장 최근 것만 나옵니다.
+
 ### 수정을 시작할 때 (덧붙이기 닫기)
 의뢰인은 수정 요청을 보낸 뒤에도 빠뜨린 내용을 덧붙일 수 있습니다. 덧붙인 글은 같은 수정 회차로 치고, 보낸 글은 고치거나 지울 수 없습니다. 수정 작업을 시작할 때 그 납품에 `"revisionStarted": true`를 넣고 push 하면 그 시각이 기록되고 덧붙이기가 닫힙니다. 한 번 닫으면 다시 열 수 없습니다.
 ```json

@@ -7,6 +7,7 @@
     python scripts/review.py audio  satiya "D:\\목소리\\후보"                    # 목소리 후보 mp3 올리기 (폴더 또는 파일)
     python scripts/review.py video  satiya e1 p1 "D:\\영상\\1화_중간.mp4"        # 중간 확인 영상 올리기 (납품 아님)
     python scripts/review.py subs   satiya e1-p1.ko "D:\\자막\\ep01.ko.srt"      # 자막 올리기 (srt 또는 vtt → e1-p1.ko.vtt)
+    python scripts/review.py subs   satiya e1-p1.fa-ko.srt "D:\\자막\\ep01.fa-ko.srt"   # 내려받기용 자막 올리기 (srt 그대로)
 
 맨 뒤에 --local을 붙이면 내 컴퓨터의 시험 서버(http://localhost:8787)로 보낸다.
 설정은 review-data/config.json, 프로젝트 데이터는 review-data/<이름>.json (둘 다 git에 올라가지 않음).
@@ -110,6 +111,13 @@ def cmd_subs(api, token, name, target, file):
     src = pathlib.Path(file)
     if not src.exists():
         fail(f"파일이 없습니다: {src}")
+    if target.endswith(".srt"):                              # 이름이 .srt로 끝나면 의뢰인이 내려받는 파일로, 고치지 않고 그대로 올린다
+        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*\.srt", target) or src.suffix.lower() != ".srt":
+            fail("내려받기용 자막은 srt 파일을 영문 소문자·숫자·점·줄표 이름으로 (예: e1-p1.fa-ko.srt)")
+        text = src.read_text(encoding="utf-8-sig").replace("\r\n", "\n").strip()
+        call(api, token, "PUT", f"/admin/subs/{data['page']}/{target}", (text + "\n").encode("utf-8"), "application/x-subrip; charset=utf-8")
+        print(f'올렸습니다: {target}. 그 영상 항목에 "subsFile": "{target}" 를 넣고 push 하면 자막 내려받기 단추가 생깁니다.')
+        return
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", target):
         fail("자막 이름은 영문 소문자·숫자·점·줄표만 (예: e1-p1.ko)")
     text = src.read_text(encoding="utf-8-sig").replace("\r\n", "\n").strip()
