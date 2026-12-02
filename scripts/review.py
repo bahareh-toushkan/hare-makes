@@ -5,6 +5,8 @@
     python scripts/review.py export satiya                                   # 기록을 CSV·JSON으로 내보내기
     python scripts/review.py status satiya                                   # 지금 현황, 수정 코멘트, 목소리 선택 보기
     python scripts/review.py audio  satiya "D:\\목소리\\후보"                    # 목소리 후보 mp3 올리기 (폴더 또는 파일)
+    python scripts/review.py video  satiya e1 p1 "D:\\영상\\1화_중간.mp4"        # 중간 확인 영상 올리기 (납품 아님)
+    python scripts/review.py subs   satiya e1-p1.ko "D:\\자막\\ep01.ko.srt"      # 자막 올리기 (srt 또는 vtt → e1-p1.ko.vtt)
 
 맨 뒤에 --local을 붙이면 내 컴퓨터의 시험 서버(http://localhost:8787)로 보낸다.
 설정은 review-data/config.json, 프로젝트 데이터는 review-data/<이름>.json (둘 다 git에 올라가지 않음).
@@ -21,8 +23,8 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "review-data"
 KST = dt.timezone(dt.timedelta(hours=9))
-TYPE_KO = {"delivered": "납품", "approved": "승인", "revision_requested": "수정 요청", "revision_added": "수정 요청에 덧붙임", "revision_started": "수정 착수"}
-STATUS_KO = {"storyboard": "스토리보드 대기", "production": "제작 중", "review": "확인 대기", "revising": "수정 중", "approved": "승인"}
+TYPE_KO = {"delivered": "납품", "approved": "승인", "revision_requested": "수정 요청", "revision_added": "수정 요청에 덧붙임", "revision_started": "수정 착수", "preview_posted": "중간 확인 영상 올림", "preview_comment": "중간 확인 의견"}
+STATUS_KO = {"preview": "중간 확인", "storyboard": "스토리보드 대기", "production": "제작 중", "review": "확인 대기", "revising": "수정 중", "approved": "승인"}
 
 
 def fail(msg):
@@ -91,10 +93,32 @@ def cmd_video(api, token, name, episode, version, file):
     size = src.stat().st_size
     if size > 95 * 1024 * 1024:
         fail(f"파일이 {size / 1048576:.0f}MB입니다. 95MB 이하로 줄여 주세요 (2분 1080p면 보통 60MB 안쪽).")
-    fname = f"{episode}-v{int(version)}.mp4"
+    preview = version.lower().startswith("p")          # p1, p2: 중간 확인 영상 (납품 아님)
+    version = version[1:] if preview else version
+    fname = f"{episode}-{'p' if preview else 'v'}{int(version)}.mp4"
     print(f"올리는 중: {src.name} → {fname} ({size / 1048576:.1f}MB)")
     call(api, token, "PUT", f"/admin/video/{data['page']}/{fname}", src.read_bytes(), "video/mp4")
-    print(f'올렸습니다. 데이터 파일의 {episode} 화 deliveries에 다음을 넣고 push 하세요:\n  {{ "version": {int(version)}, "video": "{fname}" }}')
+    if preview:
+        print(f'올렸습니다. 데이터 파일의 {episode} 화 previews에 다음을 넣고 push 하세요 (납품으로 기록되지 않습니다):\n  {{ "n": {int(version)}, "video": "{fname}" }}')
+    else:
+        print(f'올렸습니다. 데이터 파일의 {episode} 화 deliveries에 다음을 넣고 push 하세요:\n  {{ "version": {int(version)}, "video": "{fname}" }}')
+
+
+def cmd_subs(api, token, name, target, file):
+    """srt나 vtt 자막을 <target>.vtt로 올린다. 영상에 굽지 않고 재생기에서 켜고 끄는 자막."""
+    data = load_project(name)
+    src = pathlib.Path(file)
+    if not src.exists():
+        fail(f"파일이 없습니다: {src}")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", target):
+        fail("자막 이름은 영문 소문자·숫자·점·줄표만 (예: e1-p1.ko)")
+    text = src.read_text(encoding="utf-8-sig").replace("\r\n", "\n").strip()
+    if not text.startswith("WEBVTT"):                       # srt → vtt: 머리말을 붙이고 시각의 쉼표를 점으로
+        text = "WEBVTT\n\n" + re.sub(r"(\d\d:\d\d:\d\d),(\d{3})", r"\1.\2", text)
+    fname = f"{target}.vtt"
+    call(api, token, "PUT", f"/admin/subs/{data['page']}/{fname}", (text + "\n").encode("utf-8"), "text/vtt; charset=utf-8")
+    lang = target.rsplit(".", 1)[-1]
+    print(f'올렸습니다: {fname}. 그 영상 항목에 "subs": {{ "{lang}": "{fname}" }} 를 넣고 push 하세요. 같은 이름으로 다시 올리면 덮어씁니다.')
 
 
 def cmd_audio(api, token, name, path):
@@ -163,6 +187,8 @@ def cmd_push(api, token, name):
     print(f"반영했습니다 ({kst(res['at'])} 한국 시간).")
     for d in res["delivered"]:
         print(f"  새 납품으로 기록: {d['episode']} 화 {d['version']}차 — 지금부터 검수 기간이 시작됩니다. 의뢰인에게 알려 주세요.")
+    for d in res.get("previewed", []):
+        print(f"  중간 확인 영상으로 기록: {d['episode']} 화 {d['n']} — 납품이 아니므로 검수 기간은 시작되지 않습니다. 의뢰인에게 알려 주세요.")
     for d in res.get("started", []):
         print(f"  수정 착수로 기록: {d['episode']} 화 {d['version']}차 — 지금부터 의뢰인은 이 수정 요청에 덧붙일 수 없습니다.")
     if res["passwordChanged"]:
@@ -214,6 +240,10 @@ def cmd_status(api, token, name):
         last = e["deliveries"][-1] if e["deliveries"] else None
         extra = f" · 마감 {kst(last['deadline'])}" if e["status"] == "review" else ""
         print(f"{e['label']['ko']:<16} {STATUS_KO[e['status']]}{extra} · 수정 {e['revisionsUsed']}/{e['freeRevisions']}")
+        for pv in e.get("previews", []):
+            print(f"    · 중간 확인 {pv['n']} ({kst(pv['postedAt'])} 올림, 의견 {len(pv['comments'])}건{'' if pv['open'] else ', 마감'})")
+            for c in pv["comments"]:
+                print(f"    └ [{c['id']}] ({kst(c['at'])}) {c['comment']}")
         if last and last["response"] and last["response"]["comment"]:
             print(f"    └ [{last['response']['id']}] {last['response']['comment']}")
         for a in (last or {}).get("additions", []):
@@ -226,11 +256,11 @@ def cmd_status(api, token, name):
 def main():
     args = [a for a in sys.argv[1:] if a != "--local"]
     local = "--local" in sys.argv
-    need = {"video": 5, "push": 2, "export": 2, "status": 2, "audio": 3}
+    need = {"video": 5, "push": 2, "export": 2, "status": 2, "audio": 3, "subs": 4}
     if not args or args[0] not in need or len(args) != need[args[0]]:
         sys.exit(__doc__)
     api, token = load_config(local)
-    {"video": cmd_video, "push": cmd_push, "export": cmd_export, "status": cmd_status, "audio": cmd_audio}[args[0]](api, token, *args[1:])
+    {"video": cmd_video, "push": cmd_push, "export": cmd_export, "status": cmd_status, "audio": cmd_audio, "subs": cmd_subs}[args[0]](api, token, *args[1:])
 
 
 if __name__ == "__main__":

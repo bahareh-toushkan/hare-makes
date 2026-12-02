@@ -15,6 +15,8 @@ const VIDEO_URL_HOURS = 12;
 const MAX_COMMENT = 4000;
 const MAX_ADDITIONS = 20;   // 수정 요청 한 번에 덧붙일 수 있는 글 수
 const MAX_VOICE_COMMENT = 500;
+const MAX_PREVIEW_COMMENTS = 30;   // 중간 확인 영상 하나에 남길 수 있는 의견 수
+const MAX_SUBS_BYTES = 200 * 1024;
 const MAX_VOICE_CHANGES = 50;   // 인물 한 명의 목소리 선택을 바꿀 수 있는 횟수
 const LOGIN_WINDOW_MIN = 15;
 const LOGIN_MAX_FAILS = 8;
@@ -61,6 +63,7 @@ async function hashPassword(password, saltHex) {
 }
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;          // 프로젝트 id: satiya-ab12cd34
 const FILE_RE = /^[a-z0-9][a-z0-9._-]*\.mp4$/;       // 영상 파일 이름: r1-v1.mp4
+const SUBS_RE = /^[a-z0-9][a-z0-9._-]*\.vtt$/;       // 자막 파일 이름: e1-p1.ko.vtt
 const AUDIO_RE = /^[a-z0-9][a-z0-9._-]*\.mp3$/;      // 목소리 후보 파일 이름: king_1.mp3
 
 /** 납품 시각에서 검수 마감 시각을 구한다: 납품일 다음 날부터 세어 days일째 되는 날의 한국 시간 23:59:59. */
@@ -81,7 +84,7 @@ function derive(data, events, nowISO) {
       const resp = evs.find(e => e.version === d.version && (e.type === 'approved' || e.type === 'revision_requested'));
       const started = evs.find(e => e.type === 'revision_started' && e.version === d.version);
       return {
-        version: d.version, video: d.video, note: d.note || null,
+        version: d.version, video: d.video, note: d.note || null, subs: d.subs || null,
         deliveredAt: del ? del.at : null,
         deadline: del ? reviewDeadline(del.at, reviewDays) : null,
         response: resp ? { id: resp.id, type: resp.type, at: resp.at, comment: resp.comment, counted: resp.type === 'revision_requested' ? !uncounted.has(resp.id) : undefined } : null,
@@ -91,15 +94,25 @@ function derive(data, events, nowISO) {
       };
     }).filter(d => d.deliveredAt).sort((a, b) => a.version - b.version);
     const latest = deliveries[deliveries.length - 1] || null;
+    // 중간 확인: 정식 납품이 아니다. 검수 기간도 수정 횟수도 시작하지 않고, 의뢰인은 의견만 남긴다.
+    const previews = (ep.previews || []).map(p => {
+      const posted = evs.find(e => e.type === 'preview_posted' && e.version === p.n);
+      return {
+        n: p.n, video: p.video, note: p.note || null, subs: p.subs || null, postedAt: posted ? posted.at : null,
+        comments: evs.filter(e => e.type === 'preview_comment' && e.version === p.n).map(e => ({ id: e.id, at: e.at, comment: e.comment }))
+      };
+    }).filter(p => p.postedAt).sort((a, b) => a.n - b.n);
+    const lastPreview = previews[previews.length - 1] || null;
+    for (const p of previews) p.open = p === lastPreview && !latest && !(ep.previews.find(x => x.n === p.n) || {}).closed;
     for (const d of deliveries) d.addOpen = d === latest && d.response?.type === 'revision_requested' && !d.startedAt;
     const revisionsUsed = evs.filter(e => e.type === 'revision_requested' && !uncounted.has(e.id)).length;
     let status, approvedAt = null, deemed = false;
-    if (!latest) status = ep.stage === 'production' ? 'production' : 'storyboard';
+    if (!latest) status = lastPreview ? 'preview' : ep.stage === 'production' ? 'production' : 'storyboard';
     else if (latest.response?.type === 'approved') { status = 'approved'; approvedAt = latest.response.at; }
     else if (latest.response?.type === 'revision_requested') status = 'revising';
     else if (nowISO > latest.deadline) { status = 'approved'; approvedAt = latest.deadline; deemed = true; }   // 기간 안에 답이 없으면 승인으로 본다
     else status = 'review';
-    return { id: ep.id, label: ep.label, status, approvedAt, deemed, revisionsUsed, freeRevisions, deliveries };
+    return { id: ep.id, label: ep.label, status, approvedAt, deemed, revisionsUsed, freeRevisions, deliveries, previews };
   });
   return { reviewDays, freeRevisions, episodes };
 }
@@ -195,10 +208,16 @@ async function state(request, env, url) {
   const events = await listEvents(env, project);
   const d = derive(data, events, now);
   const exp = Date.now() + VIDEO_URL_HOURS * 3600000;
-  for (const ep of d.episodes) for (const del of ep.deliveries) {
+  for (const ep of d.episodes) for (const del of [...ep.deliveries, ...ep.previews]) {
     const sig = await hmac(env.SESSION_SECRET, `video:${project}/${del.video}:${exp}`);
     del.videoUrl = `${url.origin}/video/${project}/${del.video}?exp=${exp}&sig=${sig}`;
     delete del.video;
+    // 자막은 글자 그대로 함께 보낸다 (작은 글 파일이라 따로 주소를 만들지 않는다. 파일 이름은 보내지 않는다)
+    if (del.subs) {
+      const out = {};
+      for (const l of ['ko', 'fa']) if (del.subs[l]) { const o = await env.VIDEOS.get(`${project}/${del.subs[l]}`); if (o) out[l] = await o.text(); }
+      del.subs = Object.keys(out).length ? out : null;
+    }
   }
   const voices = deriveVoices(data, await listVoiceChoices(env, project));
   if (voices) for (const c of voices.characters) {
@@ -216,7 +235,7 @@ async function respond(request, env) {
   const body = await request.json().catch(() => ({}));
   const row = await requireSession(request, env, body.project);
   const data = JSON.parse(row.data);
-  const action = { approve: 'approved', revise: 'revision_requested', add: 'revision_added' }[body.action] || null;
+  const action = { approve: 'approved', revise: 'revision_requested', add: 'revision_added', comment: 'preview_comment' }[body.action] || null;
   const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
   if (!action) throw new HttpError(400, 'bad_request');
   if (comment.length > MAX_COMMENT) throw new HttpError(400, 'too_long');
@@ -225,6 +244,13 @@ async function respond(request, env) {
   const ep = derive(data, await listEvents(env, body.project), now).episodes.find(e => e.id === body.episode);
   if (!ep) throw new HttpError(404, 'not_found');
   const meta = [body.lang === 'fa' ? 'fa' : 'ko', request.headers.get('CF-Connecting-IP') || '', (request.headers.get('User-Agent') || '').slice(0, 300)];
+  if (action === 'preview_comment') {
+    const p = ep.previews[ep.previews.length - 1];
+    if (!p?.open || p.comments.length >= MAX_PREVIEW_COMMENTS) throw new HttpError(409, 'preview_closed');
+    await env.DB.prepare(`INSERT INTO events (project, episode, version, type, comment, at, lang, ip, ua) VALUES (?, ?, ?, 'preview_comment', ?, ?, ?, ?, ?)`)
+      .bind(body.project, ep.id, p.n, comment, now, ...meta).run();
+    return { ok: true, at: now };
+  }
   if (action === 'revision_added') {
     // 덧붙이기: 수정 요청을 보낸 판에만, 제작자가 착수하기 전까지. 착수 기록이 그 사이에 생기면 넣지 않는다.
     const latest = ep.deliveries[ep.deliveries.length - 1];
@@ -309,6 +335,11 @@ function validateData(data) {
     const vs = (ep.deliveries || []).map(d => d.version);
     vs.forEach((v, i) => { if (v !== i + 1) errs.push(`${ep.id}: deliveries의 version은 1부터 차례로 (지금 ${vs.join(', ')})`); });
     for (const d of ep.deliveries || []) if (!FILE_RE.test(d.video || '')) errs.push(`${ep.id} v${d.version}: video 파일 이름이 잘못됐습니다 (${d.video})`);
+    const ps = (ep.previews || []).map(p => p.n);
+    ps.forEach((n, i) => { if (n !== i + 1) errs.push(`${ep.id}: previews의 n은 1부터 차례로 (지금 ${ps.join(', ')})`); });
+    for (const p of ep.previews || []) if (!FILE_RE.test(p.video || '')) errs.push(`${ep.id} 중간 확인 ${p.n}: video 파일 이름이 잘못됐습니다 (${p.video})`);
+    for (const x of [...(ep.deliveries || []), ...(ep.previews || [])]) for (const [l, f] of Object.entries(x.subs || {}))
+      if (!['ko', 'fa'].includes(l) || !SUBS_RE.test(f || '')) errs.push(`${ep.id}: subs는 ko, fa에 .vtt 파일 이름 (${l}: ${f})`);
   }
   if (data.voices) {
     const cids = new Set();
@@ -351,6 +382,15 @@ async function putProject(request, env, id) {
       return json({ error: 'invalid', details: [`${ep.id} v${d.version}: v${d.version - 1}에 수정 요청이 없어 새 판을 낼 수 없습니다`] }, 400);
     fresh.push({ episode: ep.id, version: d.version });
   }
+  // 새로 올라온 중간 확인 영상. 납품이 아니므로 검수 기간을 시작하지 않는다.
+  const previewed = [];
+  for (const ep of data.episodes) for (const p of ep.previews || []) {
+    if (events.some(e => e.episode === ep.id && e.version === p.n && e.type === 'preview_posted')) continue;
+    if (!(await env.VIDEOS.head(`${id}/${p.video}`))) return json({ error: 'invalid', details: [`${ep.id} 중간 확인 ${p.n}: 영상 ${p.video}가 아직 올라가지 않았습니다. 먼저 video 명령으로 올리세요`] }, 400);
+    previewed.push({ episode: ep.id, n: p.n });
+  }
+  for (const ep of data.episodes) for (const x of [...(ep.deliveries || []), ...(ep.previews || [])]) for (const f of Object.values(x.subs || {}))
+    if (!(await env.VIDEOS.head(`${id}/${f}`))) return json({ error: 'invalid', details: [`${ep.id}: 자막 ${f}가 아직 올라가지 않았습니다. 먼저 subs 명령으로 올리세요`] }, 400);
   for (const c of data.voices?.characters || []) for (const k of c.candidates)
     if (!(await env.VIDEOS.head(`${id}/${k.file}`))) return json({ error: 'invalid', details: [`voices ${c.id}: 음성 ${k.file}가 아직 올라가지 않았습니다. 먼저 audio 명령으로 올리세요`] }, 400);
   // 수정 착수 표시(revisionStarted)를 처음 본 판은 그 시각을 기록한다. 이때부터 의뢰인은 그 수정 요청에 덧붙일 수 없다.
@@ -371,10 +411,11 @@ async function putProject(request, env, id) {
                     ON CONFLICT (id) DO UPDATE SET data = excluded.data, pass_salt = excluded.pass_salt, pass_hash = excluded.pass_hash, updated_at = excluded.updated_at`)
       .bind(id, JSON.stringify(data), salt, hash, now),
     ...fresh.map(f => env.DB.prepare(`INSERT INTO events (project, episode, version, type, at) VALUES (?, ?, ?, 'delivered', ?)`).bind(id, f.episode, f.version, now)),
+    ...previewed.map(f => env.DB.prepare(`INSERT INTO events (project, episode, version, type, at) VALUES (?, ?, ?, 'preview_posted', ?)`).bind(id, f.episode, f.n, now)),
     ...started.map(f => env.DB.prepare(`INSERT INTO events (project, episode, version, type, at) VALUES (?, ?, ?, 'revision_started', ?)`).bind(id, f.episode, f.version, now))
   ];
   await env.DB.batch(stmts);
-  return json({ ok: true, at: now, delivered: fresh, started, passwordChanged }, 200);
+  return json({ ok: true, at: now, delivered: fresh, previewed, started, passwordChanged }, 200);
 }
 
 async function exportProject(env, id) {
@@ -409,6 +450,13 @@ export default {
           if (await env.VIDEOS.head(`${parts[2]}/${parts[3]}`)) throw new HttpError(409, 'exists');   // 납품한 영상은 덮어쓰지 않는다. 고친 영상은 다음 판(v2)으로
           const obj = await env.VIDEOS.put(`${parts[2]}/${parts[3]}`, request.body, { httpMetadata: { contentType: 'video/mp4' } });
           return json({ ok: true, size: obj.size }, 200);
+        }
+        if (parts[1] === 'subs' && parts.length === 4 && request.method === 'PUT') {
+          if (!ID_RE.test(parts[2]) || !SUBS_RE.test(parts[3])) throw new HttpError(400, 'bad_name');
+          const text = await request.text();   // 자막은 오타를 고칠 수 있게 덮어쓰기를 허용한다
+          if (!text.startsWith('WEBVTT') || text.length > MAX_SUBS_BYTES) throw new HttpError(400, 'bad_subs');
+          await env.VIDEOS.put(`${parts[2]}/${parts[3]}`, text, { httpMetadata: { contentType: 'text/vtt; charset=utf-8' } });
+          return json({ ok: true, size: text.length }, 200);
         }
         if (parts[1] === 'audio' && parts.length === 4 && request.method === 'PUT') {
           if (!ID_RE.test(parts[2]) || !AUDIO_RE.test(parts[3])) throw new HttpError(400, 'bad_name');
