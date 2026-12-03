@@ -118,6 +118,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
     .rv-actions .rv-btn { flex: 1 1 140px; }
     a.rv-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; padding-block: 8px; }
     .rv-panel { display: grid; gap: 12px; border-block-start: 1px solid var(--line); padding-block-start: 14px; }
+    .rv-note { white-space: pre-line; overflow-wrap: anywhere; }
     .rv-quote { border-inline-start: 3px solid var(--line); padding-inline-start: 12px; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
     .rv-old { border-block-start: 1px solid var(--line); padding-block-start: 12px; display: grid; gap: 10px; }
     .rv-old h3 { font-size: .95rem; color: var(--muted); }
@@ -481,7 +482,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
         p.subs ? h('p', { class: 'small muted' }, fmt('subsHint')) : null,
         downloadRow(`${ep.id}:p${p.n}`, p),
         h('dl', { class: 'rv-meta' }, h('dt', {}, fmt('postedAt')), h('dd', {}, `${dateTime(p.postedAt)} (${fmt('preview', { n: p.n })})`)),
-        tr(p.note) ? h('p', {}, tr(p.note)) : null,
+        tr(p.note) ? h('p', { class: 'rv-note' }, tr(p.note)) : null,
         ...p.comments.flatMap((c: any) => [h('p', { class: 'small muted' }, fmt('yourComment'), ' — ', dateTime(c.at)), h('p', { class: 'rv-quote' }, c.comment)]),
         notice?.ep === ep.id ? h('p', { class: notice.key.endsWith('onflict') ? 'err' : 'done', role: 'status' }, fmt(notice.key)) : null
       ];
@@ -520,7 +521,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8787' : review.api;   // 로
         if (ep.status === 'approved') meta.append(h('dt', {}, fmt('approvedAt')), h('dd', {}, dateTime(ep.approvedAt)));
         meta.append(h('dt', {}, fmt('revisions')), h('dd', {}, fmt('revisionsUsed', { u: ep.revisionsUsed, f: ep.freeRevisions })));
         body.append(meta);
-        if (tr(latest.note)) body.append(h('p', {}, tr(latest.note)));
+        if (tr(latest.note)) body.append(h('p', { class: 'rv-note' }, tr(latest.note)));
         if (ep.deemed) body.append(h('p', { class: 'muted' }, fmt('deemed')));
         if (ep.status === 'revising') body.append(h('p', { class: 'muted' }, fmt('revisingNote')));
         const rb = responseBlock(latest); if (rb) body.append(rb);
