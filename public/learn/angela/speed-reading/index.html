@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Angela's Speed Reader</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; font-family: "Malgun Gothic", "맑은 고딕", Verdana, sans-serif; font-size: 23px; line-height: 1.6; background: #eeeffb; color: #1f1d2b; }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  .top { display: flex; justify-content: space-between; align-items: center; background: #2e2a6b; color: #fff; border-radius: 14px; padding: 10px 18px; font-weight: bold; }
+  .top a { color: #fff; text-decoration: none; font-size: 18px; margin-right: 12px; }
+  .clock { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .card { background: #fff; border: 3px solid #c9cbef; border-radius: 20px; padding: 24px; margin-top: 14px; min-height: 380px; }
+  h1 { margin: 0 0 8px; font-size: 34px; color: #2e2a6b; }
+  h2 { margin: 0 0 8px; font-size: 28px; color: #2e2a6b; }
+  .tag { display: inline-block; background: #e3e4f8; color: #2e2a6b; border-radius: 10px; padding: 2px 12px; font-size: 18px; font-weight: bold; margin-bottom: 8px; }
+  .big { font-size: 30px; margin: 16px 0; }
+  .key { background: #ffe37a; border-radius: 8px; padding: 1px 6px; }
+  .box { background: #f7f7fd; border-left: 6px solid #6c6fd1; border-radius: 12px; padding: 14px 18px; margin: 12px 0; }
+  .opts { display: grid; gap: 10px; margin-top: 10px; }
+  button { font-family: inherit; font-size: 22px; padding: 13px 18px; border-radius: 14px; border: 3px solid #c9cbef; background: #fdfdff; color: #1f1d2b; cursor: pointer; }
+  button:hover { background: #e9eafa; }
+  button.right { background: #c9f2c3; border-color: #3aa64a; }
+  button.wrong { background: #fbd0d0; border-color: #d24a4a; }
+  button.main { background: #6c6fd1; border-color: #2e2a6b; color: #fff; font-weight: bold; }
+  .menu { display: grid; gap: 12px; }
+  .menu button { text-align: left; padding: 16px 20px; }
+  .menu small { display: block; color: #5f5d78; font-size: 18px; }
+  .small { font-size: 18px; color: #5f5d78; }
+  .num { font-size: 60px; font-weight: bold; color: #2e2a6b; text-align: center; }
+  .row { display: flex; gap: 10px; justify-content: space-between; margin-top: 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+  td, th { border: 1px solid #c9cbef; padding: 6px 10px; font-size: 19px; text-align: left; }
+  th { background: #e3e4f8; }
+  .chunk { font-size: 34px; text-align: center; min-height: 110px; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span><a href="../">🏠</a><span id="title">⭐ Angela's Speed Reader</span></span><span class="clock" id="clock"></span></div>
+  <div class="card" id="card"></div>
+</div>
+
+<script src="../save.js"></script>
+<script>
+var card = document.getElementById('card'), clock = document.getElementById('clock');
+var t0 = 0, tick = null;
+function startClock() { t0 = Date.now(); stopClock(); tick = setInterval(function () { clock.textContent = ((Date.now() - t0) / 1000).toFixed(1) + ' s'; }, 100); }
+function stopClock() { if (tick) { clearInterval(tick); tick = null; } return (Date.now() - t0) / 1000; }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+/* ---------- menu ---------- */
+function menu() {
+  stopClock(); clock.textContent = '';
+  document.getElementById('title').textContent = '⭐ Angela\'s Speed Reader';
+  card.innerHTML = '<h1>Angela\'s Speed Reader</h1><p>Read faster, still get it right. Pick a game.</p><div class="menu">' +
+    '<button id="m1">🎯 1. Question Sprint<small>What is the question asking? Decide in 5 seconds.</small></button>' +
+    '<button id="m2">👀 2. Chunk Flash<small>Read 3–4 words at one look, not one word at a time.</small></button>' +
+    '<button id="m3">⏱️ 3. Timed Read<small>Read a short text. See your words per minute.</small></button></div>' +
+    '<div class="box small"><b>3 speed habits</b><br>1. Find the <span class="key">question word</span> first (who, where, why, when, how).<br>' +
+    '2. Find the <span class="key">key word</span> (NOT, first, mostly, means).<br>3. Read in groups of words. Do not go back.</div>';
+  document.getElementById('m1').onclick = sprintStart;
+  document.getElementById('m2').onclick = chunkStart;
+  document.getElementById('m3').onclick = readMenu;
+}
+
+/* ---------- 1. Question Sprint ---------- */
+var sprintQs = [
+ [
+  "Which of the following can be <span class=\"key\">inferred</span> from paragraph 2?",
+  "a conclusion the text suggests but does not say",
+  [
+   "a fact stated directly",
+   "the meaning of a word"
+  ]
+ ],
+ [
+  "The author mentions the bake sale <span class=\"key\">in order to</span> ______.",
+  "the reason a detail is included",
+  [
+   "the main idea of the whole text",
+   "the order of events"
+  ]
+ ],
+ [
+  "What is the <span class=\"key\">tone</span> of the passage?",
+  "the writer's attitude",
+  [
+   "a character's opinion",
+   "a place"
+  ]
+ ],
+ [
+  "All of the following are mentioned <span class=\"key\">EXCEPT</span> ______.",
+  "the one thing NOT in the text",
+  [
+   "the most important detail",
+   "the first detail"
+  ]
+ ],
+ [
+  "The word \"persevere\" in line 4 is <span class=\"key\">closest in meaning</span> to ______.",
+  "a word meaning from context",
+  [
+   "the main idea",
+   "the writer's attitude"
+  ]
+ ],
+ [
+  "What is the main <span class=\"key\">purpose</span> of the passage?",
+  "why the writer wrote it",
+  [
+   "what happened first",
+   "a word meaning"
+  ]
+ ],
+ [
+  "<span class=\"key\">Why</span> did the team lose the first match?",
+  "a cause",
+  [
+   "a result",
+   "a place"
+  ]
+ ],
+ [
+  "<span class=\"key\">As a result of</span> the new rule, what happened?",
+  "a result",
+  [
+   "a cause",
+   "a feeling"
+  ]
+ ],
+ [
+  "Which sentence best <span class=\"key\">summarizes</span> the passage?",
+  "the main idea in a short form",
+  [
+   "one small detail",
+   "the writer's tone"
+  ]
+ ],
+ [
+  "Which statement would the author most likely <span class=\"key\">agree</span> with?",
+  "the writer's opinion",
+  [
+   "a fact from the text",
+   "the order of events"
+  ]
+ ],
+ [
+  "What does \"<span class=\"key\">it</span>\" in line 6 refer to?",
+  "the word a pronoun stands for",
+  [
+   "a word meaning",
+   "a cause"
+  ]
+ ],
+ [
+  "How is the passage <span class=\"key\">organized</span>?",
+  "the structure of the text",
+  [
+   "the writer's attitude",
+   "one detail"
+  ]
+ ],
+ [
+  "What will Mina most <span class=\"key\">likely</span> do next?",
+  "a prediction",
+  [
+   "a fact stated directly",
+   "a cause"
+  ]
+ ],
+ [
+  "Which detail <span class=\"key\">supports</span> the idea that Jun is responsible?",
+  "evidence for an idea",
+  [
+   "the main idea",
+   "a word meaning"
+  ]
+ ],
+ [
+  "How does the narrator <span class=\"key\">feel</span> about moving?",
+  "a character's feeling",
+  [
+   "the writer's purpose",
+   "a place"
+  ]
+ ],
+ [
+  "What is the best <span class=\"key\">title</span> for the passage?",
+  "the main idea",
+  [
+   "a small detail",
+   "a word meaning"
+  ]
+ ]
+];
+var sq, si, sTimes, sRight;
+function sprintStart() {
+  document.getElementById('title').textContent = '🎯 Question Sprint';
+  sq = shuffle(sprintQs).slice(0, 10); si = 0; sTimes = []; sRight = 0;
+  card.innerHTML = '<h2>Question Sprint</h2><p>You will see 10 questions. There is no story!</p>' +
+    '<p>Just decide: <b>what is the question asking for?</b></p><p class="small">Goal: 5 seconds or less for each one. Look for the yellow key word.</p>' +
+    '<div class="row"><button id="b">◀ Menu</button><button class="main" id="go">Go!</button></div>';
+  document.getElementById('b').onclick = menu;
+  document.getElementById('go').onclick = sprintShow;
+}
+function sprintShow() {
+  var it = sq[si], opts = shuffle([it[1]].concat(it[2]));
+  card.innerHTML = '<span class="tag">' + (si + 1) + ' / ' + sq.length + '</span><div class="big">' + it[0] + '</div>' +
+    '<div class="small">This question is asking for...</div><div class="opts" id="o"></div>';
+  var o = document.getElementById('o'), first = true;
+  opts.forEach(function (x) {
+    var b = document.createElement('button'); b.textContent = x;
+    b.onclick = function () {
+      if (x === it[1]) {
+        var s = stopClock(); sTimes.push(s); if (first) sRight++;
+        b.className = 'right';
+        setTimeout(function () { si++; if (si < sq.length) sprintShow(); else sprintEnd(); }, 450);
+      } else { first = false; b.className = 'wrong'; }
+    };
+    o.appendChild(b);
+  });
+  startClock();
+}
+function sprintEnd() {
+  var avg = sTimes.reduce(function (a, b) { return a + b; }, 0) / sTimes.length;
+  var msg = avg <= 5 ? '⚡ Lightning fast!' : avg <= 8 ? '👍 Good. Try to get under 5 seconds.' : '🐢 Slow and careful. Look for the key word first.';
+  card.innerHTML = '<h2>Sprint finished!</h2><div class="num">' + avg.toFixed(1) + ' s</div><p style="text-align:center">average for each question</p>' +
+    '<p style="text-align:center">First-try correct: <b>' + sRight + ' / ' + sq.length + '</b><br>' + msg + '</p>' +
+    '<div class="row"><button id="b">◀ Menu</button><button class="main" id="go">Play again</button></div>';
+  clock.textContent = '';
+  claraSave({ activity: 'Speed Reader', game: 'Question Sprint', score: sRight, total: sq.length, seconds: +avg.toFixed(1), detail: 'average seconds per question' });
+  document.getElementById('b').onclick = menu;
+  document.getElementById('go').onclick = sprintStart;
+}
+
+/* ---------- 2. Chunk Flash ---------- */
+var chunkSets = [
+ {
+  "chunks": [
+   "A leader",
+   "who listens carefully",
+   "to every team member",
+   "usually makes",
+   "better decisions",
+   "than one who",
+   "only gives orders."
+  ],
+  "q": "Who usually makes better decisions?",
+  "a": "a leader who listens to the team",
+  "o": [
+   "a leader who gives many orders",
+   "a leader who works alone"
+  ]
+ },
+ {
+  "chunks": [
+   "The sneakers",
+   "that the famous player",
+   "wore in the ad",
+   "sold out",
+   "within two days,",
+   "even though they were",
+   "very expensive."
+  ],
+  "q": "What happened to the sneakers?",
+  "a": "They sold out quickly.",
+  "o": [
+   "Nobody bought them.",
+   "They became cheaper."
+  ]
+ },
+ {
+  "chunks": [
+   "Although Minji",
+   "was nervous",
+   "before the speech,",
+   "she practiced",
+   "in front of her family",
+   "every night",
+   "and spoke clearly."
+  ],
+  "q": "How did Minji prepare?",
+  "a": "She practiced every night.",
+  "o": [
+   "She rewrote it the night before.",
+   "She asked a friend to speak."
+  ]
+ },
+ {
+  "chunks": [
+   "Volunteers",
+   "who clean the beach",
+   "every Saturday",
+   "have collected",
+   "more than",
+   "two tons of plastic",
+   "since last spring."
+  ],
+  "q": "When do the volunteers clean the beach?",
+  "a": "every Saturday",
+  "o": [
+   "every spring",
+   "once a month"
+  ]
+ },
+ {
+  "chunks": [
+   "Because the café",
+   "changed its logo",
+   "to a bright yellow sun,",
+   "more young people",
+   "noticed it",
+   "from across the street."
+  ],
+  "q": "Why did more young people notice the café?",
+  "a": "Its new logo was bright and easy to see.",
+  "o": [
+   "It moved across the street.",
+   "It lowered its prices."
+  ]
+ },
+ {
+  "chunks": [
+   "The coach",
+   "whom the players",
+   "respected most",
+   "was not the loudest one,",
+   "but the one",
+   "who stayed late",
+   "to help them."
+  ],
+  "q": "Which coach did the players respect most?",
+  "a": "the one who stayed late to help",
+  "o": [
+   "the loudest one",
+   "the one who won the most games"
+  ]
+ },
+ {
+  "chunks": [
+   "Instead of",
+   "deciding alone,",
+   "the class president",
+   "put a suggestion box",
+   "by the door",
+   "and read every note",
+   "on Friday."
+  ],
+  "q": "What did the class president do?",
+  "a": "collected ideas from classmates",
+  "o": [
+   "made every decision alone",
+   "read the notes every morning"
+  ]
+ },
+ {
+  "chunks": [
+   "Many ads",
+   "use bright colors",
+   "and short, catchy songs",
+   "because people",
+   "remember them",
+   "more easily",
+   "than long explanations."
+  ],
+  "q": "Why do many ads use catchy songs?",
+  "a": "People remember them more easily.",
+  "o": [
+   "Songs are cheaper than pictures.",
+   "Long explanations are not allowed."
+  ]
+ }
+];
+var cSpeed = 1200, cSet, cI, cRight, cFirst;
+function chunkStart() {
+  document.getElementById('title').textContent = '👀 Chunk Flash';
+  stopClock(); clock.textContent = '';
+  card.innerHTML = '<h2>Chunk Flash</h2><p>Words come in small groups. Read each group with <b>one look</b>.</p>' +
+    '<p class="small">Choose a speed. Start slow, then go faster.</p><div class="opts">' +
+    '<button data-s="1500">🐢 Slow</button><button data-s="1100">🐇 Medium</button><button data-s="800">🚀 Fast</button></div>' +
+    '<div class="row"><button id="b">◀ Menu</button><span></span></div>';
+  document.getElementById('b').onclick = menu;
+  card.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { cSpeed = +b.dataset.s; cSet = shuffle(chunkSets); cI = 0; cRight = 0; chunkRun(); }; });
+}
+function chunkRun() {
+  var set = cSet[cI], k = 0;
+  card.innerHTML = '<span class="tag">Sentence ' + (cI + 1) + ' / ' + cSet.length + '</span><div class="chunk" id="ch">Ready...</div>';
+  var ch = document.getElementById('ch');
+  var iv = setInterval(function () {
+    if (k < set.chunks.length) { ch.textContent = set.chunks[k++]; }
+    else { clearInterval(iv); chunkAsk(set); }
+  }, cSpeed);
+}
+function chunkAsk(set) {
+  var opts = shuffle([set.a].concat(set.o)); cFirst = true;
+  card.innerHTML = '<span class="tag">Sentence ' + (cI + 1) + ' / ' + cSet.length + '</span><div class="big">' + set.q + '</div><div class="opts" id="o"></div><div class="small" id="m"></div>';
+  var o = document.getElementById('o');
+  opts.forEach(function (x) {
+    var b = document.createElement('button'); b.textContent = x;
+    b.onclick = function () {
+      if (x === set.a) { if (cFirst) cRight++; cFirst = false; b.className = 'right'; setTimeout(function () { cI++; if (cI < cSet.length) chunkRun(); else chunkEnd(); }, 500); }
+      else { cFirst = false; b.className = 'wrong'; document.getElementById('m').textContent = set.chunks.join(' '); }
+    };
+    o.appendChild(b);
+  });
+}
+function chunkEnd() {
+  var spd = { 1500: 'Slow', 1100: 'Medium', 800: 'Fast' }[cSpeed] || cSpeed + 'ms';
+  claraSave({ activity: 'Speed Reader', game: 'Chunk Flash', score: cRight, total: cSet.length, detail: 'speed: ' + spd });
+  card.innerHTML = '<h2>Great chunk reading! 👀</h2><p>First-try correct: <b>' + cRight + ' / ' + cSet.length + '</b></p><p>When you read a real question, do the same thing: read <b>groups of words</b>, not single words.</p>' +
+    '<div class="row"><button id="b">◀ Menu</button><button class="main" id="go">Try a faster speed</button></div>';
+  document.getElementById('b').onclick = menu;
+  document.getElementById('go').onclick = chunkStart;
+}
+
+/* ---------- 3. Timed Read ---------- */
+var texts = [
+ {
+  "lv": 1,
+  "title": "The Quiet Captain",
+  "text": "Everyone expected the coach to choose Jiwoo as captain of the volleyball team. She was the tallest player and had the loudest voice on the court. Instead, the coach chose Hana, a quiet girl who rarely shouted. Some players were surprised, but they soon understood. Hana noticed things that others missed. When a younger player made a mistake, Hana spoke to her after practice instead of in front of everyone. When the team lost, she asked each player what they could improve, including herself. By the end of the season, the team trusted her completely. Jiwoo later said that Hana had taught her something important: a leader does not have to be the loudest person in the room.",
+  "qs": [
+   [
+    "Why were some players surprised?",
+    "Hana was quiet and rarely shouted.",
+    [
+     "Hana was the tallest player.",
+     "Hana had never played volleyball."
+    ]
+   ],
+   [
+    "How did Hana deal with a younger player's mistake?",
+    "She talked to her privately after practice.",
+    [
+     "She shouted at her during the game.",
+     "She asked the coach to remove her."
+    ]
+   ],
+   [
+    "What is the main idea?",
+    "A good leader can be quiet and caring.",
+    [
+     "Tall players make the best captains.",
+     "Losing games makes a team stronger."
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 1,
+  "title": "Small Shapes, Big Memories",
+  "text": "Think about your favorite snack or sneaker brand. You can probably picture its logo right away, even without seeing the name. That is exactly what companies want. A logo is a small picture or symbol that represents a brand, and the best ones are surprisingly simple. A simple shape is easy to recognize from far away, on a tiny phone screen, or on the side of a bus. Color matters too. Many food companies use red and yellow because these colors feel warm and energetic. Banks and hospitals often choose blue, which makes people feel calm and safe. A good logo works like a friendly face in a crowd. When you see it, you know exactly who it is.",
+  "qs": [
+   [
+    "Why are simple logos effective?",
+    "They are easy to recognize anywhere.",
+    [
+     "They are cheaper to print.",
+     "They show the brand's full name."
+    ]
+   ],
+   [
+    "Why might a bank choose blue?",
+    "Blue makes people feel calm and safe.",
+    [
+     "Blue feels warm and energetic.",
+     "Blue is the cheapest color."
+    ]
+   ],
+   [
+    "The word \"represents\" is closest in meaning to ______.",
+    "stands for",
+    [
+     "sells",
+     "hides"
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 1,
+  "title": "The Phone Booth Library",
+  "text": "In a small town, an old phone booth stood empty on the corner for years. Nobody used it anymore, and the glass was dirty. One day, a retired teacher named Mr. Oh had an idea. He cleaned the glass, painted the booth green, and built three wooden shelves inside. Then he filled them with books from his own home. He put up a small sign: Take a book. Leave a book. At first, only a few neighbors stopped by. Soon, children were leaving picture books, and teenagers were trading comics. Now the shelves are full almost every day. Mr. Oh never asked for money or thanks. He simply wanted his neighbors to read more and to talk to each other.",
+  "qs": [
+   [
+    "What did Mr. Oh do first?",
+    "He cleaned the glass.",
+    [
+     "He filled the shelves with comics.",
+     "He put up a sign."
+    ]
+   ],
+   [
+    "What does the sign \"Take a book. Leave a book.\" mean?",
+    "People can share books freely.",
+    [
+     "Each book costs a little money.",
+     "Only children may take books."
+    ]
+   ],
+   [
+    "Why did Mr. Oh make the library?",
+    "He wanted neighbors to read and talk more.",
+    [
+     "He wanted to sell his old books.",
+     "The town asked him to do it."
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 1,
+  "title": "Practice That Works",
+  "text": "Many people believe that talented people are simply born that way. Research tells a different story. Most experts become skilled through a special kind of practice. Instead of repeating what they already do well, they focus on the small parts that are still difficult. A pianist might play the same four hard measures slowly twenty times instead of playing the whole song again and again. A basketball player might practice only left-handed shots for a week. This kind of practice is not always fun, because it means facing your mistakes. However, it leads to faster improvement. The next time something feels hard, remember that the difficult part might be exactly where you are growing.",
+  "qs": [
+   [
+    "What do experts focus on when they practice?",
+    "the parts that are still difficult",
+    [
+     "the parts they already do well",
+     "playing the whole song quickly"
+    ]
+   ],
+   [
+    "Why is this kind of practice \"not always fun\"?",
+    "You have to face your mistakes.",
+    [
+     "It takes only a few minutes.",
+     "Teachers do not allow it."
+    ]
+   ],
+   [
+    "What is the writer's main message?",
+    "Focused practice on hard parts helps you improve.",
+    [
+     "Talent is something you are born with.",
+     "Practice should always be fun."
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 2,
+  "title": "The Crosswalk Letter",
+  "text": "Every morning, eleven-year-old Seo-yeon crossed a busy road on her way to school. There was a crosswalk, but no traffic light, and cars often drove past without slowing down. One rainy day, she saw a younger boy almost get hit by a delivery truck. That afternoon, she decided to do something. First, she counted the cars that passed the crosswalk during ten minutes before school. There were more than eighty. Next, she wrote a letter to the city office explaining what she had seen and including her numbers. When nobody replied, she did not give up. She asked her classmates to sign the letter, and more than two hundred students and parents added their names. Finally, a city official visited the school. He was impressed that a student had collected real data instead of only complaining. Three months later, workers installed a traffic light and painted the crosswalk bright yellow. Seo-yeon does not think of herself as a hero. \"I just didn't want anyone to get hurt,\" she says. However, her principal believes she taught the whole school a valuable lesson: one determined person can make a real difference.",
+  "qs": [
+   [
+    "What made Seo-yeon decide to act?",
+    "She saw a boy almost get hit by a truck.",
+    [
+     "Her teacher gave her homework.",
+     "She was late for school."
+    ]
+   ],
+   [
+    "Why was the city official impressed?",
+    "She collected real data instead of only complaining.",
+    [
+     "She wrote the letter in perfect English.",
+     "She visited the city office every day."
+    ]
+   ],
+   [
+    "What did Seo-yeon do when nobody replied?",
+    "She collected signatures from students and parents.",
+    [
+     "She counted cars for ten minutes.",
+     "She painted the crosswalk yellow."
+    ]
+   ],
+   [
+    "The word \"determined\" is closest in meaning to ______.",
+    "not willing to give up",
+    [
+     "very lucky",
+     "easily scared"
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 2,
+  "title": "Why Free Samples Work",
+  "text": "Have you ever tasted a free piece of cheese or a tiny cup of juice at a supermarket? Stores give away samples for more than one reason. The most obvious reason is that people are more likely to buy something after they have tried it and liked it. But psychologists say there is a hidden reason as well. When someone gives us a gift, even a small one, we often feel that we should give something back. This feeling is called reciprocity. After accepting a free sample, many shoppers feel a little guilty walking away without buying anything. Samples also slow people down. A shopper who stops to taste something spends more time in the store and notices more products. Of course, samples cost money, but many companies find that the extra sales are worth much more than the snacks they give away. The next time someone offers you a free taste, enjoy it, but also notice the small feeling that you should buy something. Being aware of it helps you make your own choice.",
+  "qs": [
+   [
+    "What is reciprocity?",
+    "the feeling that we should return a favor",
+    [
+     "the price of a free sample",
+     "a kind of supermarket"
+    ]
+   ],
+   [
+    "Besides letting people taste, how do samples help stores?",
+    "Shoppers stay longer and notice more products.",
+    [
+     "Shoppers leave the store faster.",
+     "Products become cheaper to make."
+    ]
+   ],
+   [
+    "What does the writer advise?",
+    "Notice the feeling, then make your own choice.",
+    [
+     "Never accept free samples.",
+     "Always buy what you taste."
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 2,
+  "title": "The Group Project",
+  "text": "When the teacher announced a group project on recycling, Junho immediately took charge. He was the best student in the group, so he decided he would write the report, design the poster, and prepare the speech himself. His teammates, Yuri and Daniel, offered to help, but Junho told them it would be faster if he did everything. By Thursday night, Junho was exhausted. The poster was only half finished, and he had not even started the speech. Feeling desperate, he finally sent a message to his teammates asking for help. To his surprise, they had good ideas he had never considered. Yuri, who loved drawing, finished the poster in one evening and made it far more colorful than his plan. Daniel had visited a recycling center with his uncle and knew interesting facts that made the speech exciting. On presentation day, their group received the highest score in the class. Afterward, Junho realized that he had confused leadership with control. A real leader, he decided, does not do everything alone. Instead, a leader helps each person use their own strengths.",
+  "qs": [
+   [
+    "Why did Junho want to do everything himself?",
+    "He thought it would be faster.",
+    [
+     "His teammates refused to help.",
+     "The teacher told him to."
+    ]
+   ],
+   [
+    "Which detail shows how Daniel helped the group?",
+    "He knew facts from a recycling center visit.",
+    [
+     "He drew the colorful poster.",
+     "He wrote the whole report."
+    ]
+   ],
+   [
+    "What did Junho learn?",
+    "A leader helps others use their strengths.",
+    [
+     "Group projects are always unfair.",
+     "The best student should do all the work."
+    ]
+   ],
+   [
+    "The word \"desperate\" most nearly means ______.",
+    "feeling there is no other choice",
+    [
+     "very calm",
+     "excited and happy"
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 2,
+  "title": "Behind the Influencer's Smile",
+  "text": "Many young people watch influencers online every day. An influencer is someone with a large number of followers who can affect what those followers think or buy. Some influencers share honest reviews and useful tips. Others are paid by companies to show products in their videos. This is not necessarily wrong, but viewers deserve to know when a post is an advertisement. In many countries, influencers must add a label such as #ad or \"paid partnership\" when a company pays them. Unfortunately, these labels are sometimes small, hidden at the end of a long caption, or missing completely. Experts suggest asking three questions when you watch a review. First, did the influencer pay for the product, or was it free? Second, does the video show any problems with the product, or only good points? Third, would you still want the product if your favorite influencer were not holding it? Asking these questions does not mean you cannot enjoy influencers. It simply means you are thinking for yourself.",
+  "qs": [
+   [
+    "What is an influencer, according to the text?",
+    "a person whose followers are affected by their opinions",
+    [
+     "a company that makes products",
+     "a label on an advertisement"
+    ]
+   ],
+   [
+    "Why are labels like #ad important?",
+    "Viewers should know when a post is paid.",
+    [
+     "They make videos longer.",
+     "They make products cheaper."
+    ]
+   ],
+   [
+    "What is the purpose of the three questions?",
+    "to help viewers think for themselves",
+    [
+     "to help influencers get more followers",
+     "to stop people from watching videos"
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 3,
+  "title": "The Keeper's Daughter",
+  "text": "For thirty years, Mr. Kang had kept the lighthouse on the rocky island burning every night. His daughter, Sora, had grown up watching him climb the narrow stairs at sunset, carrying oil for the great lamp. She knew every step of the routine, although her father had never let her do it alone. One autumn evening, a violent storm arrived earlier than expected. The wind howled against the windows, and the waves crashed over the rocks below. That same afternoon, Mr. Kang had slipped on the wet path and twisted his ankle badly. He could barely stand, let alone climb one hundred and twelve steps. Through the window, Sora could see the lights of three small fishing boats struggling toward the harbor. Without the lighthouse, they would never see the rocks in the dark. Her father looked at her for a long moment. Then he nodded. Sora took the oil can and began to climb. Halfway up, the wind shook the tower so hard that she had to stop and hold the rail with both hands. Her legs were trembling, but she thought of the boats and kept going. At the top, she filled the lamp, lit it, and turned the great lens exactly as she had seen her father do a thousand times. A bright beam swept across the black water. The next morning, three fishermen knocked on the lighthouse door, carrying a basket of fresh fish. They did not know who had lit the lamp that night. Mr. Kang simply smiled and pointed at his daughter.",
+  "qs": [
+   [
+    "Why couldn't Mr. Kang light the lamp?",
+    "He had hurt his ankle.",
+    [
+     "He was out on a fishing boat.",
+     "He had run out of oil."
+    ]
+   ],
+   [
+    "What can we infer from \"Her father looked at her for a long moment. Then he nodded.\"?",
+    "He decided to trust Sora with the job.",
+    [
+     "He was angry that she wanted to help.",
+     "He did not understand the danger."
+    ]
+   ],
+   [
+    "Why did Sora keep climbing when the tower shook?",
+    "She thought about the fishermen who needed the light.",
+    [
+     "Her father told her to hurry.",
+     "She wanted to watch the storm from the top."
+    ]
+   ],
+   [
+    "What is the main theme of the story?",
+    "Courage means acting even when you are afraid.",
+    [
+     "Lighthouses are no longer needed.",
+     "Fishing is a dangerous job."
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 3,
+  "title": "Why Jingles Get Stuck",
+  "text": "Almost everyone has had a short advertising song repeat in their head for hours. Scientists call this an earworm, and advertisers have been using it for nearly a century. A jingle is a short, catchy tune created to help people remember a product or a company. Researchers have found that the most memorable jingles share several features. They are usually short, often lasting less than fifteen seconds. Their melodies are simple and move in small steps, which makes them easy to sing. They also tend to repeat key words, especially the brand name, several times. Interestingly, a jingle does not need to be beautiful to work. In fact, some studies suggest that slightly annoying songs can be remembered even better, because the brain keeps returning to them as if trying to finish an unsolved puzzle. However, being remembered is not the same as being liked. If a jingle irritates people too much, they may connect that negative feeling with the brand itself. For this reason, modern advertisers try to find a balance: a tune catchy enough to stay in your mind, but pleasant enough that you do not mind it staying there. The next time a song from a commercial will not leave your head, you will know that it was probably designed exactly that way.",
+  "qs": [
+   [
+    "According to the text, what is one feature of memorable jingles?",
+    "They repeat the brand name several times.",
+    [
+     "They last more than one minute.",
+     "They use complicated melodies."
+    ]
+   ],
+   [
+    "Why might a slightly annoying song be remembered better?",
+    "The brain keeps returning to it like an unsolved puzzle.",
+    [
+     "People sing it to friends to complain.",
+     "It is played more often on TV."
+    ]
+   ],
+   [
+    "What risk does a very annoying jingle have?",
+    "People may connect the bad feeling with the brand.",
+    [
+     "People may forget it immediately.",
+     "It may become too expensive."
+    ]
+   ],
+   [
+    "The word \"irritates\" is closest in meaning to ______.",
+    "annoys",
+    [
+     "pleases",
+     "surprises"
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 3,
+  "title": "Born or Made?",
+  "text": "Are great leaders born with special qualities, or do they learn to lead? People have argued about this question for a long time. Those who believe leaders are born point to people who seemed confident and persuasive even as children. They argue that certain personalities naturally attract followers. There is some truth to this view. Research shows that traits such as energy and confidence can be partly inherited. However, the evidence for the other side is stronger. Many skills that leaders need, such as listening, solving conflicts, and making fair decisions, can be learned and improved with practice. Studies of leadership training programs show that people who complete them often become more effective leaders than they were before. Moreover, history is full of leaders who were shy or unsure of themselves when they were young. They grew into their roles through experience, mistakes, and feedback. In my view, the most accurate answer is that leaders are mostly made. Some people may start with a small advantage, but no one is born knowing how to guide a team through a difficult problem. Leadership is less like eye color, which you cannot change, and more like a language. Anyone can learn it, although some people will need more practice than others. This means that if you have ever thought, \"I'm not a leader type,\" you may simply not have practiced yet.",
+  "qs": [
+   [
+    "Which statement would the writer most likely agree with?",
+    "Most leadership skills can be learned.",
+    [
+     "Only confident children can become leaders.",
+     "Leadership training does not help."
+    ]
+   ],
+   [
+    "How is the passage organized?",
+    "It explains one view, then argues for the other.",
+    [
+     "It tells a story in time order.",
+     "It compares two famous leaders."
+    ]
+   ],
+   [
+    "Why does the writer compare leadership to a language?",
+    "Anyone can learn it with practice.",
+    [
+     "Leaders must speak many languages.",
+     "It is something you cannot change."
+    ]
+   ],
+   [
+    "The word \"inherited\" most likely means ______.",
+    "received from your parents",
+    [
+     "learned at school",
+     "bought with money"
+    ]
+   ]
+  ]
+ },
+ {
+  "lv": 3,
+  "title": "The Sign That Saved the Bakery",
+  "text": "Mrs. Yoon's bakery had been on the same quiet street for twenty years, but lately fewer customers were coming in. A large coffee chain had opened a shop near the subway station, and most people now walked past her small door without noticing it. Her granddaughter, Eunji, who loved design, decided to help. She spent a Saturday standing across the street, watching how people behaved. She noticed three problems. The old sign was faded and hard to read. The window was full of boxes, so nobody could see the bread inside. And there was nothing that made the bakery feel different from any other shop. Eunji made a plan. First, she painted a new sign with a simple drawing of a warm loaf of bread. Next, she cleared the window and arranged the freshest bread there every morning, so people could see it and almost smell it. Finally, she suggested something the coffee chain could not copy: every afternoon at four o'clock, Mrs. Yoon would ring a small bell when a new batch came out of the oven. Within a month, neighbors began to plan their walks around the four o'clock bell. Children ran to the bakery after school, and people shared videos of the bell online. Mrs. Yoon told a local newspaper that her granddaughter had not changed the bread at all. \"She just helped people notice what was already good,\" she said.",
+  "qs": [
+   [
+    "Why were fewer customers coming to the bakery?",
+    "A coffee chain opened nearby and people walked past.",
+    [
+     "The bread had become worse.",
+     "The bakery moved to a new street."
+    ]
+   ],
+   [
+    "How did Eunji first learn about the bakery's problems?",
+    "She watched people from across the street.",
+    [
+     "She read reviews online.",
+     "She asked the coffee chain."
+    ]
+   ],
+   [
+    "What made the bakery different from the coffee chain?",
+    "the four o'clock bell for fresh bread",
+    [
+     "a bigger store",
+     "lower prices"
+    ]
+   ],
+   [
+    "What did Mrs. Yoon mean by her last sentence?",
+    "Eunji changed how the bakery was presented, not the bread.",
+    [
+     "Eunji baked better bread than before.",
+     "The bakery did not need any help."
+    ]
+   ]
+  ]
+ }
+];
+var best = {};
+function readMenu() {
+  document.getElementById('title').textContent = '⏱️ Timed Read';
+  stopClock(); clock.textContent = '';
+  var h = '<h2>Timed Read</h2><p>Read once, without going back. Tap <b>Done</b> as soon as you finish.</p><div class="menu">';
+  var names = { 1: '⭐ Level 1 · short and easy', 2: '⭐⭐ Level 2 · a little longer', 3: '⭐⭐⭐ Level 3 · long and harder' };
+  [1, 2, 3].forEach(function (lv) {
+    h += '<div class="tag" style="margin:8px 0 0">' + names[lv] + '</div>';
+    texts.forEach(function (t, i) {
+      if ((t.lv || 1) !== lv) return;
+      h += '<button data-i="' + i + '">' + t.title + ' <span class="small">(' + t.text.split(/\s+/).length + ' words)</span><small>' + (best[i] ? 'Your best: ' + best[i] + ' words per minute' : 'Not read yet') + '</small></button>';
+    });
+  });
+  h += '</div><p class="small">Goal: 130 or more words per minute, with every question right. Read the same text again tomorrow and beat your number.</p>' +
+    '<div class="row"><button id="b">◀ Menu</button><span></span></div>';
+  card.innerHTML = h;
+  document.getElementById('b').onclick = menu;
+  card.querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () { readGo(+b.dataset.i); }; });
+}
+function readGo(i) {
+  var t = texts[i];
+  card.innerHTML = '<span class="tag">' + t.title + '</span><div class="box" style="font-size:25px">' + t.text + '</div><div class="row"><span></span><button class="main" id="d">Done ✔</button></div>';
+  startClock();
+  document.getElementById('d').onclick = function () {
+    var s = stopClock(), words = t.text.split(/\s+/).length, wpm = Math.round(words / s * 60);
+    readAsk(i, wpm, 0, 0);
+  };
+}
+function readAsk(i, wpm, qi, right) {
+  var t = texts[i];
+  if (qi >= t.qs.length) return readEnd(i, wpm, right);
+  var it = t.qs[qi], opts = shuffle([it[1]].concat(it[2])), first = true;
+  card.innerHTML = '<span class="tag">' + t.title + ' · no looking back!</span><div class="big">' + it[0] + '</div><div class="opts" id="o"></div>';
+  var o = document.getElementById('o');
+  opts.forEach(function (x) {
+    var b = document.createElement('button'); b.textContent = x;
+    b.onclick = function () {
+      if (x === it[1]) { b.className = 'right'; setTimeout(function () { readAsk(i, wpm, qi + 1, right + (first ? 1 : 0)); }, 450); }
+      else { first = false; b.className = 'wrong'; }
+    };
+    o.appendChild(b);
+  });
+}
+function readEnd(i, wpm, right) {
+  var t = texts[i], ok = right === t.qs.length;
+  if (ok && (!best[i] || wpm > best[i])) best[i] = wpm;
+  claraSave({ activity: 'Speed Reader', game: 'Timed Read', score: right, total: t.qs.length, wpm: wpm, detail: t.title + ' (Level ' + (t.lv || 1) + ')' });
+  var msg = !ok ? 'Fast is good only when you understand. Read it again a little slower.' : wpm >= 160 ? '⚡ Excellent speed!' : wpm >= 130 ? '👍 Good speed!' : 'Good understanding. Now read it again and try to go faster.';
+  card.innerHTML = '<h2>' + t.title + '</h2><div class="num">' + wpm + '</div><p style="text-align:center">words per minute</p>' +
+    '<p style="text-align:center">Questions right on the first try: <b>' + right + ' / ' + t.qs.length + '</b><br>' + msg + '</p>' +
+    '<div class="row"><button id="b">◀ Texts</button><button class="main" id="go">Read again</button></div>';
+  clock.textContent = '';
+  document.getElementById('b').onclick = readMenu;
+  document.getElementById('go').onclick = function () { readGo(i); };
+}
+menu();
+</script>
+</body>
+</html>
