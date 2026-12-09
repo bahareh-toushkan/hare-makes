@@ -1,6 +1,513 @@
 {
   "works": [
     {
+      "slug": "biodance-morning-moon",
+      "date": "2026-11-30",
+      "durationSec": 30,
+      "aspect": "16:9",
+      "shots": 9,
+      "accent": "#E8A9A0",
+      "title": {
+        "ko": "아침 달",
+        "en": "Morning Moon"
+      },
+      "status": {
+        "ko": "제3회 대한민국 AI광고대상 출품작 · 바이오던스 과제 · 16:9 · 30초",
+        "en": "Entry — 3rd Korea AI Advertising Awards · Biodance brief · 16:9 · 30 s"
+      },
+      "logline": {
+        "ko": "밤하늘의 하얀 달은 아침이 되면 투명한 낮달이 된다. 지는 것이 아니라 하늘에 스며든 것. 바이오던스 바이오 콜라겐 리얼 딥 마스크의 하얀 하이드로겔이 밤새 투명해지는 변화를 달 하나에 빗댄 30초 광고.",
+        "en": "A white moon at night becomes a pale, see-through moon by morning — it doesn't set, it melts into the sky. A 30-second ad that reads Biodance's Bio-Collagen Real Deep Mask, a white hydrogel that turns clear overnight, as a single moon."
+      },
+      "tools": {
+        "generate": [
+          "Higgsfield — Nano Banana Pro (start/end frames)",
+          "Higgsfield — Kling 3.0 · Seedance 2.5 (video)",
+          "Google Gemini 2.5 Pro TTS (narration)"
+        ],
+        "edit": [
+          "Claude",
+          "Python",
+          "OpenCV",
+          "Pillow",
+          "NumPy",
+          "FFmpeg"
+        ]
+      },
+      "links": {
+        "instagram": "",
+        "youtube": ""
+      },
+      "media": {
+        "video": "media/biodance-morning-moon/video.mp4",
+        "poster": "media/biodance-morning-moon/poster.jpg",
+        "og": "media/biodance-morning-moon/og.jpg"
+      },
+      "coverTime": 15.5,
+      "highlights": [
+        {
+          "label": {
+            "ko": "한 가지 비유",
+            "en": "One metaphor"
+          },
+          "text": {
+            "ko": "하얀 겔 → 투명한 겔이라는 제품의 변화와, 밤의 하얀 달 → 아침의 낮달이 같은 그림이다. '밤새 붙이고 아침에 뗀다'는 사용법이 달이 뜨고 지는 시간과 겹친다.",
+            "en": "White gel turning clear and a white night moon turning into a pale day moon are the same picture, and the mask's overnight use matches the moon's night."
+          }
+        },
+        {
+          "label": {
+            "ko": "브리프 그대로",
+            "en": "By the brief"
+          },
+          "text": {
+            "ko": "위·아래 2분할 하이드로겔, 약 3시간에 걸쳐 투명해지는 변화, 오른쪽에서 왼쪽으로 한 번에 떼는 동작까지 과제 안내를 그대로 따랐다.",
+            "en": "Two-piece upper/lower hydrogel, about three hours to turn clear, peeled right to left in one motion — all as the brief specified."
+          }
+        },
+        {
+          "label": {
+            "ko": "시작·끝 프레임",
+            "en": "Start and end frames"
+          },
+          "text": {
+            "ko": "하얀 겔과 투명한 겔 상태를 이미지로 따로 만든 뒤, 둘을 시작·끝 프레임으로 이어 서서히 투명해지는 장면을 만들었다.",
+            "en": "White and clear states were made as separate stills, then joined as start and end frames so the gel clears gradually."
+          }
+        },
+        {
+          "label": {
+            "ko": "밤에서 아침으로",
+            "en": "Night into morning"
+          },
+          "text": {
+            "ko": "5번 컷 안에서 색을 밤에서 아침으로 옮기고, 아침 컷에는 밝은 곳이 살짝 번지는 빛을 더했다.",
+            "en": "Shot 5 grades from night to morning within the shot, and the morning shots get a soft bloom."
+          }
+        }
+      ],
+      "pipeline": [
+        {
+          "name": {
+            "ko": "시작 이미지",
+            "en": "Start frames"
+          },
+          "detail": {
+            "ko": "Higgsfield · Nano Banana Pro · 인물 기준 이미지 1장을 모든 컷에 참조",
+            "en": "Higgsfield · Nano Banana Pro · one character reference for every shot"
+          }
+        },
+        {
+          "name": {
+            "ko": "영상",
+            "en": "Video"
+          },
+          "detail": {
+            "ko": "Kling 3.0 pro (대부분) · Seedance 2.5 (떼어내는 컷)",
+            "en": "Kling 3.0 pro (most shots) · Seedance 2.5 (the peel)"
+          }
+        },
+        {
+          "name": {
+            "ko": "내레이션",
+            "en": "Narration"
+          },
+          "detail": {
+            "ko": "Gemini 2.5 Pro TTS · 목소리 Aoede",
+            "en": "Gemini 2.5 Pro TTS · voice Aoede"
+          }
+        },
+        {
+          "name": {
+            "ko": "편집·색·글자",
+            "en": "Edit, colour, type"
+          },
+          "detail": {
+            "ko": "Python + FFmpeg · OpenCV 색 보정 · Pillow로 Noto Serif KR 한글·영문 카피",
+            "en": "Python + FFmpeg · OpenCV grading · Noto Serif KR copy set with Pillow"
+          }
+        },
+        {
+          "name": {
+            "ko": "소리",
+            "en": "Sound"
+          },
+          "detail": {
+            "ko": "사인파로 직접 만든 숨 쉬는 화음 + 7번 컷의 떼는 소리",
+            "en": "A breathing chord synthesised from sine waves + the peel sound from shot 7"
+          }
+        }
+      ],
+      "featuredPrompt": 0,
+      "prompts": [],
+      "compare": [],
+      "scenes": [
+        {
+          "label": {
+            "ko": "장면 1 · 밤",
+            "en": "Scene 1 · Night"
+          },
+          "text": {
+            "ko": "\"밤이 깊으면,\"",
+            "en": "“When the night grows deep,”"
+          },
+          "time": 1.5,
+          "frame": "media/biodance-morning-moon/scene-1.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 2 · 겔",
+            "en": "Scene 2 · The gel"
+          },
+          "text": {
+            "ko": "\"달 하나를\"",
+            "en": "“I lay a moon”"
+          },
+          "time": 4.5,
+          "frame": "media/biodance-morning-moon/scene-2.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 3 · 올리기",
+            "en": "Scene 3 · On"
+          },
+          "text": {
+            "ko": "\"얼굴에 올립니다.\"",
+            "en": "“upon my face.”"
+          },
+          "time": 8.5,
+          "frame": "media/biodance-morning-moon/scene-3.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 4 · 잠",
+            "en": "Scene 4 · Sleep"
+          },
+          "text": {
+            "ko": "창밖의 달과 얼굴의 하얀 겔이 한 화면에.",
+            "en": "The moon outside and the white gel on her face, in one frame."
+          },
+          "time": 11.5,
+          "frame": "media/biodance-morning-moon/scene-4.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 5 · 스며듦",
+            "en": "Scene 5 · Melting in"
+          },
+          "text": {
+            "ko": "\"달은 지지 않습니다. 밤새, 스며듭니다.\"",
+            "en": "“The moon does not set. All night, it melts in.”"
+          },
+          "time": 16.5,
+          "frame": "media/biodance-morning-moon/scene-5.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 6 · 낮달",
+            "en": "Scene 6 · Day moon"
+          },
+          "text": {
+            "ko": "아침 하늘의 옅은 낮달.",
+            "en": "A pale moon in the morning sky."
+          },
+          "time": 19.5,
+          "frame": "media/biodance-morning-moon/scene-6.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 7 · 떼기",
+            "en": "Scene 7 · The peel"
+          },
+          "text": {
+            "ko": "\"아침에 드러나는\"",
+            "en": "“Revealed by morning,”"
+          },
+          "time": 21.5,
+          "frame": "media/biodance-morning-moon/scene-7.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 8 · 광채",
+            "en": "Scene 8 · Glow"
+          },
+          "text": {
+            "ko": "\"나만의 광채.\"",
+            "en": "“a glow of my own.”"
+          },
+          "time": 25.5,
+          "frame": "media/biodance-morning-moon/scene-8.jpg"
+        },
+        {
+          "label": {
+            "ko": "엔딩",
+            "en": "Ending"
+          },
+          "text": {
+            "ko": "밤새 스며들어, 아침에 드러나는 나만의 광채. Unmask Your Own Glow.",
+            "en": "Melts in overnight, revealed by morning. Unmask Your Own Glow."
+          },
+          "time": 29,
+          "frame": "media/biodance-morning-moon/scene-9.jpg"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "slug": "maekyung-alerts",
+      "date": "2026-11-26",
+      "durationSec": 30,
+      "aspect": "16:9",
+      "shots": 9,
+      "accent": "#EE7700",
+      "title": {
+        "ko": "알림 2,847개",
+        "en": "2,847 Alerts"
+      },
+      "status": {
+        "ko": "제3회 대한민국 AI광고대상 출품작 · 매경이코노미 과제 · 16:9 · 30초",
+        "en": "Entry — 3rd Korea AI Advertising Awards · Maekyung Economy brief · 16:9 · 30 s"
+      },
+      "logline": {
+        "ko": "출근길 지하철, 하루에 쏟아지는 경제 뉴스 알림 2,847개가 물처럼 차오른다. 매경이코노미를 펴는 순간 알림이 페이지로 빨려 들어가 네 갈래로 정리되고, 다음 날 같은 지하철에서 알림은 여전히 많지만 흐름은 보인다.",
+        "en": "On the morning subway, 2,847 economic news alerts rise like floodwater. The moment she opens Maekyung Economy they're drawn into its pages and sorted into four sections — and the next day the alerts are still there, but she can see the flow."
+      },
+      "tools": {
+        "generate": [
+          "Google Nano Banana 2.1 (Gemini API · Vertex AI)",
+          "Google Veo 3.1 Fast (video)",
+          "Google Gemini TTS (narration)",
+          "Google Lyria (music)"
+        ],
+        "edit": [
+          "Claude",
+          "Python",
+          "OpenCV",
+          "Pillow",
+          "NumPy",
+          "FFmpeg"
+        ]
+      },
+      "links": {
+        "instagram": "",
+        "youtube": ""
+      },
+      "media": {
+        "video": "media/maekyung-alerts/video.mp4",
+        "poster": "media/maekyung-alerts/poster.jpg",
+        "og": "media/maekyung-alerts/og.jpg"
+      },
+      "coverTime": 5.5,
+      "highlights": [
+        {
+          "label": {
+            "ko": "말 그대로의 홍수",
+            "en": "A literal flood"
+          },
+          "text": {
+            "ko": "'뉴스 홍수'라는 말을 그대로 그렸다. 알림이 객차 안에 차오르고 주인공만 허우적대는 사이, 옆자리 사람은 태연하다.",
+            "en": "“Flood of news”, taken literally: alerts fill the carriage while she flounders and the man beside her stays calm."
+          }
+        },
+        {
+          "label": {
+            "ko": "작은 반전",
+            "en": "A small twist"
+          },
+          "text": {
+            "ko": "옆자리 사람이 태연했던 이유는 마지막에 드러난다. 그의 손에도 매경이코노미가 있다.",
+            "en": "Why he was calm comes out at the end: he's holding Maekyung Economy too."
+          }
+        },
+        {
+          "label": {
+            "ko": "로고는 원본으로",
+            "en": "The real logo"
+          },
+          "text": {
+            "ko": "AI가 표지 글자를 지어내지 않도록 표지는 비운 채 만들고, 편집에서 로고 원본을 표지에 합성해 매거진 움직임을 따라가게 했다.",
+            "en": "Covers were generated blank so the AI couldn't invent lettering; the official logo was composited on later and tracked to the magazine."
+          }
+        },
+        {
+          "label": {
+            "ko": "가이드라인",
+            "en": "Guidelines"
+          },
+          "text": {
+            "ko": "'잡지' 대신 '경제주간지'·'매거진'으로 쓰고, 핵심 메시지 \"경제감각 업그레이드, 매경이코노미!\"를 그대로 닫는 문장으로 썼다.",
+            "en": "“Magazine” rather than the banned word for it, and the brand line “Upgrade your economic sense” closes the film as given."
+          }
+        }
+      ],
+      "pipeline": [
+        {
+          "name": {
+            "ko": "시작 이미지",
+            "en": "Start frames"
+          },
+          "detail": {
+            "ko": "Nano Banana 2.1 · 인물 기준 이미지 1장을 모든 장면에 참조",
+            "en": "Nano Banana 2.1 · one character reference for every scene"
+          }
+        },
+        {
+          "name": {
+            "ko": "영상",
+            "en": "Video"
+          },
+          "detail": {
+            "ko": "Veo 3.1 Fast (Vertex AI) · 첫 프레임 → 영상 7컷",
+            "en": "Veo 3.1 Fast (Vertex AI) · first frame → video, 7 shots"
+          }
+        },
+        {
+          "name": {
+            "ko": "소리",
+            "en": "Sound"
+          },
+          "detail": {
+            "ko": "Gemini TTS 내레이션(목소리 Leda) · Lyria 배경 음악",
+            "en": "Gemini TTS narration (voice Leda) · Lyria score"
+          }
+        },
+        {
+          "name": {
+            "ko": "그래픽·로고",
+            "en": "Graphics & logo"
+          },
+          "detail": {
+            "ko": "네 갈래 정리 화면과 엔드 카드는 코드로 · 로고 원본 합성과 추적",
+            "en": "Four-section screen and end card drawn in code · official logo composited and tracked"
+          }
+        },
+        {
+          "name": {
+            "ko": "편집",
+            "en": "Edit"
+          },
+          "detail": {
+            "ko": "Python + FFmpeg · Noto Sans KR",
+            "en": "Python + FFmpeg · Noto Sans KR"
+          }
+        }
+      ],
+      "featuredPrompt": 0,
+      "prompts": [],
+      "compare": [],
+      "scenes": [
+        {
+          "label": {
+            "ko": "장면 1 · 알림",
+            "en": "Scene 1 · Alerts"
+          },
+          "text": {
+            "ko": "\"출근길, 오늘 받은 경제 뉴스 알림 2,847개.\"",
+            "en": "“On the way to work: 2,847 economic news alerts today.”"
+          },
+          "time": 1.5,
+          "frame": "media/maekyung-alerts/scene-1.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 2 · 차오름",
+            "en": "Scene 2 · Rising"
+          },
+          "text": {
+            "ko": "\"다 읽자니 벅차고, 안 읽자니 불안하고.\"",
+            "en": "“Too many to read, too risky to skip.”"
+          },
+          "time": 5.5,
+          "frame": "media/maekyung-alerts/scene-2.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 3 · 빨려 듦",
+            "en": "Scene 3 · Drawn in"
+          },
+          "text": {
+            "ko": "\"필요한 것만 골라, 맥락까지.\"",
+            "en": "“Only what you need — with the context.”"
+          },
+          "time": 9,
+          "frame": "media/maekyung-alerts/scene-3.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 4 · 표지",
+            "en": "Scene 4 · The cover"
+          },
+          "text": {
+            "ko": "\"매경이코노미.\"",
+            "en": "“Maekyung Economy.”"
+          },
+          "time": 12,
+          "frame": "media/maekyung-alerts/scene-4.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 5 · 네 갈래",
+            "en": "Scene 5 · Four sections"
+          },
+          "text": {
+            "ko": "경제·시사 · 기업·산업 · 투자·재테크 · 트렌드·라이프. 한 권에.",
+            "en": "Economy · Industry · Investing · Trends — in one issue."
+          },
+          "time": 15,
+          "frame": "media/maekyung-alerts/scene-5.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 6 · 회의",
+            "en": "Scene 6 · Meeting"
+          },
+          "text": {
+            "ko": "\"회의에서도,\"",
+            "en": "“In the meeting,”"
+          },
+          "time": 18.5,
+          "frame": "media/maekyung-alerts/scene-6.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 7 · 카페",
+            "en": "Scene 7 · Café"
+          },
+          "text": {
+            "ko": "\"친구 앞에서도.\"",
+            "en": "“with friends.”"
+          },
+          "time": 21,
+          "frame": "media/maekyung-alerts/scene-7.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 8 · 다음 날",
+            "en": "Scene 8 · Next day"
+          },
+          "text": {
+            "ko": "\"뉴스는 여전히 많아도, 흐름은 보입니다.\"",
+            "en": "“Still plenty of news — but now you see the flow.”"
+          },
+          "time": 24,
+          "frame": "media/maekyung-alerts/scene-8.jpg"
+        },
+        {
+          "label": {
+            "ko": "엔딩",
+            "en": "Ending"
+          },
+          "text": {
+            "ko": "\"경제감각 업그레이드, 매경이코노미!\"",
+            "en": "“Upgrade your economic sense — Maekyung Economy!”"
+          },
+          "time": 28,
+          "frame": "media/maekyung-alerts/scene-9.jpg"
+        }
+      ],
+      "notes": []
+    },
+    {
       "slug": "home-safe-seoul",
       "date": "2026-11-24",
       "durationSec": 60,
@@ -1429,6 +1936,274 @@
           }
         }
       ]
+    },
+    {
+      "slug": "celimax-tuning",
+      "date": "2026-11-12",
+      "durationSec": 30,
+      "aspect": "16:9",
+      "shots": 6,
+      "accent": "#D9E85A",
+      "title": {
+        "ko": "조율",
+        "en": "Tuning"
+      },
+      "status": {
+        "ko": "제3회 대한민국 AI광고대상 출품작 · 셀리맥스 과제 · 16:9 · 30초",
+        "en": "Entry — 3rd Korea AI Advertising Awards · celimax brief · 16:9 · 30 s"
+      },
+      "logline": {
+        "ko": "모공은 없어지지 않는다. 다만 느슨해진 탄력은 다시 맞출 수 있다. 피부 탄력을 노란 그물에 빗대, 늘어진 그물이 셀리맥스 레티날 샷 타이트닝 부스터의 성분이 더해질 때마다 팽팽하게 '조율'되는 30초 광고.",
+        "en": "Pores don't disappear — but slackened firmness can be tuned back. Skin firmness becomes a yellow net that pulls taut as each ingredient of celimax's Retinal Shot Tightening Booster is added: a 30-second ad about tuning, not erasing."
+      },
+      "tools": {
+        "generate": [
+          "Higgsfield — Nano Banana (start frames)",
+          "Higgsfield — Kling 3.0 · Seedance 2.5 (video)",
+          "vidIQ — Seedance 2 (video)",
+          "ElevenLabs — Eleven v4 (narration)"
+        ],
+        "edit": [
+          "Python",
+          "OpenCV",
+          "Pillow",
+          "FFmpeg"
+        ]
+      },
+      "links": {
+        "instagram": "",
+        "youtube": ""
+      },
+      "media": {
+        "video": "media/celimax-tuning/video.mp4",
+        "poster": "media/celimax-tuning/poster.jpg",
+        "og": "media/celimax-tuning/og.jpg"
+      },
+      "coverTime": 10.5,
+      "highlights": [
+        {
+          "label": {
+            "ko": "과장 없이",
+            "en": "No exaggeration"
+          },
+          "text": {
+            "ko": "브랜드 원칙 '과장 없이 정직하게'를 그대로 카피로 옮겼다. \"모공이 사라진다\" 대신 \"모공은 없어지지 않습니다\"로 시작해 \"과장 없이, 팽팽하게.\"로 닫는다.",
+            "en": "The brand's own rule — say it honestly, without exaggeration — became the copy. Instead of “pores vanish” it opens with “pores don't disappear” and closes on “No exaggeration. Just taut.”"
+          }
+        },
+        {
+          "label": {
+            "ko": "한 가지 비유",
+            "en": "One metaphor"
+          },
+          "text": {
+            "ko": "피부 탄력 = 노란 그물. 늘어진 그물 → 성분 → 팽팽한 격자로, 효능을 말 대신 그림으로 보여 준다. 그물 색은 제품 용기의 라임 옐로에서 가져왔다.",
+            "en": "Firmness is a yellow net: slack, then ingredients, then a taut grid — the benefit shown, not told. The net's colour is the lime yellow of the tube."
+          }
+        },
+        {
+          "label": {
+            "ko": "천천히",
+            "en": "Slow on purpose"
+          },
+          "text": {
+            "ko": "과제 가이드가 빠른 전환보다 제품·제형·효능을 자세히 보여 주는 구성을 원해서, 30초를 7장면으로만 나눴다.",
+            "en": "The brief asked for detail over fast cuts, so 30 seconds holds just seven scenes."
+          }
+        },
+        {
+          "label": {
+            "ko": "라벨은 진짜로",
+            "en": "The real label"
+          },
+          "text": {
+            "ko": "AI가 튜브 글자를 뭉개서, 제품이 크게 나오는 3번 컷은 튜브 부분에 셀리맥스 제공 제품 사진을 다시 덮었고, 엔딩 화면은 제품 사진과 로고로 코드로 그렸다.",
+            "en": "AI garbles the lettering on the tube, so in the product close-up the tube was re-covered with celimax's own product photo, and the end screen was drawn in code from the official photo and logo."
+          }
+        },
+        {
+          "label": {
+            "ko": "음악 없이",
+            "en": "No borrowed music"
+          },
+          "text": {
+            "ko": "배경음은 '조율' 음 세 개, 마지막 화음, 아주 낮은 바탕음뿐이다. 모두 사인파로 직접 계산해 만들었다.",
+            "en": "The score is three ‘tuning’ tones, a final chord and a low drone — all synthesised from sine waves, no third-party music."
+          }
+        }
+      ],
+      "pipeline": [
+        {
+          "name": {
+            "ko": "시작 이미지",
+            "en": "Start frames"
+          },
+          "detail": {
+            "ko": "Higgsfield · Nano Banana",
+            "en": "Higgsfield · Nano Banana"
+          }
+        },
+        {
+          "name": {
+            "ko": "영상",
+            "en": "Video"
+          },
+          "detail": {
+            "ko": "1번 컷 vidIQ Seedance 2 · 2·4번 Higgsfield Kling 3.0 · 3·5·6번 Higgsfield Seedance 2.5",
+            "en": "Shot 1 vidIQ Seedance 2 · shots 2 & 4 Higgsfield Kling 3.0 · shots 3, 5, 6 Higgsfield Seedance 2.5"
+          }
+        },
+        {
+          "name": {
+            "ko": "내레이션",
+            "en": "Narration"
+          },
+          "detail": {
+            "ko": "ElevenLabs Eleven v4 · 목소리 Leejin · 문장별로 잘라 배치",
+            "en": "ElevenLabs Eleven v4 · voice “Leejin” · placed sentence by sentence"
+          }
+        },
+        {
+          "name": {
+            "ko": "컷 잇기",
+            "en": "Cutting"
+          },
+          "detail": {
+            "ko": "Python + FFmpeg · 1920×1080 24fps · 천천히 밀어 들어가는 움직임 · 3→4번 디졸브",
+            "en": "Python + FFmpeg · 1920×1080 24 fps · slow push-ins · dissolve from shot 3 to 4"
+          }
+        },
+        {
+          "name": {
+            "ko": "색",
+            "en": "Colour"
+          },
+          "detail": {
+            "ko": "OpenCV로 컷마다 밝기·채도를 맞추고 크림색 톤으로 통일",
+            "en": "OpenCV per-shot brightness and saturation matching, unified cream tone"
+          }
+        },
+        {
+          "name": {
+            "ko": "제품·글자",
+            "en": "Product & type"
+          },
+          "detail": {
+            "ko": "3번 컷 튜브에 제공 제품 사진 합성 · 엔딩 화면 코드로 · Pillow로 Noto Serif/Sans KR 카피와 고지 문구(인체적용시험·개인차·AI 고지)",
+            "en": "Official product photo composited onto the tube in shot 3 · end screen drawn in code · copy and small-print notices (clinical test, individual variation, AI disclosure) set in Noto Serif/Sans KR with Pillow"
+          }
+        },
+        {
+          "name": {
+            "ko": "소리",
+            "en": "Sound"
+          },
+          "detail": {
+            "ko": "사인파로 조율 음·화음·바탕음 직접 합성 · 내레이션 덕킹(절반까지)",
+            "en": "Tuning tones, chord and drone synthesised from sine waves · narration ducking to half"
+          }
+        },
+        {
+          "name": {
+            "ko": "인코딩",
+            "en": "Encode"
+          },
+          "detail": {
+            "ko": "FFmpeg · H.264 MP4",
+            "en": "FFmpeg · H.264 MP4"
+          }
+        }
+      ],
+      "featuredPrompt": 0,
+      "prompts": [],
+      "compare": [],
+      "scenes": [
+        {
+          "label": {
+            "ko": "장면 1 · 그물",
+            "en": "Scene 1 · The net"
+          },
+          "text": {
+            "ko": "\"모공은, 없어지지 않습니다.\"",
+            "en": "“Pores don't disappear.”"
+          },
+          "time": 2.5,
+          "frame": "media/celimax-tuning/scene-1.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 2 · 느슨함",
+            "en": "Scene 2 · Slack"
+          },
+          "text": {
+            "ko": "\"다만 느슨해진 탄력은, 다시 맞출 수 있습니다.\"",
+            "en": "“But slackened firmness can be tuned back.”"
+          },
+          "time": 6.0,
+          "frame": "media/celimax-tuning/scene-2.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 3 · 제품",
+            "en": "Scene 3 · The product"
+          },
+          "text": {
+            "ko": "레티날 샷 타이트닝 부스터 — celimax THE VITA A.",
+            "en": "Retinal Shot Tightening Booster — celimax THE VITA A."
+          },
+          "time": 10.5,
+          "frame": "media/celimax-tuning/scene-3.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 4 · 성분",
+            "en": "Scene 4 · Ingredients"
+          },
+          "text": {
+            "ko": "레티날 · 판테놀 · 매트릭실 — 하나씩 더해질 때마다 그물이 펴진다.",
+            "en": "Retinal, panthenol, Matrixyl — the net straightens with each one."
+          },
+          "time": 17.0,
+          "frame": "media/celimax-tuning/scene-4.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 5 · 전달",
+            "en": "Scene 5 · Delivery"
+          },
+          "text": {
+            "ko": "\"마이크로 에이샷이 비타민 A를 전합니다.\"",
+            "en": "“Micro A-Shot delivers vitamin A.”"
+          },
+          "time": 20.5,
+          "frame": "media/celimax-tuning/scene-5.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 6 · 결",
+            "en": "Scene 6 · Texture"
+          },
+          "text": {
+            "ko": "\"탄력이 맞춰지면, 결이 달라 보입니다.\"",
+            "en": "“Once firmness is tuned, texture looks different.”"
+          },
+          "time": 24.0,
+          "frame": "media/celimax-tuning/scene-6.jpg"
+        },
+        {
+          "label": {
+            "ko": "엔딩",
+            "en": "Ending"
+          },
+          "text": {
+            "ko": "\"과장 없이, 팽팽하게.\"",
+            "en": "“No exaggeration. Just taut.”"
+          },
+          "time": 29.0,
+          "frame": "media/celimax-tuning/scene-7.jpg"
+        }
+      ],
+      "notes": []
     },
     {
       "slug": "homework-future-map",
