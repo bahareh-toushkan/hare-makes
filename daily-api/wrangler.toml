@@ -1,0 +1,20 @@
+# 하루 기록 페이지 API. 로컬 실행: npm run dev (http://localhost:8788, 데이터는 .wrangler/ 안에만 생김)
+name = "hare-daily"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[vars]
+# 이 API를 부를 수 있는 사이트. 로컬에서는 .dev.vars가 덮어쓴다.
+ALLOWED_ORIGINS = "https://haremakes.com,https://www.haremakes.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hare-daily"
+database_id = "bb9bd0bc-3680-4cd1-a879-9ab410316880"   # `npx wrangler d1 create hare-daily`가 알려 준 값 (비밀 아님)
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "hare-daily-photos"
+
+# 비밀값 SESSION_SECRET, ADMIN_TOKEN은 여기 적지 않는다: 로컬은 .dev.vars, 배포는 `wrangler secret put`

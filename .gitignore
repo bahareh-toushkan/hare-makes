@@ -10,3 +10,7 @@ review-data/
 review-api/.dev.vars
 review-api/.wrangler/
 .claude/
+# 하루 기록 페이지: 코드(비밀번호)·이름이 든 데이터, 비밀값, 로컬 시험 데이터는 올리지 않는다
+daily-data/
+daily-api/.dev.vars
+daily-api/.wrangler/
