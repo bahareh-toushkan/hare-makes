@@ -129,6 +129,7 @@
   "certifications": [],
 
   "contests": [
+    { "id": "dermadry-ai-dea", "name": { "ko": "더마드라이 AI디어 영상 광고 공모전", "en": "Dermadry AI-dea Video Ad Contest" }, "works": ["dermadry-hand-clock-out"], "result": "submitted" },
     { "id": "ai-ad-awards", "name": { "ko": "제3회 대한민국 AI광고대상", "en": "3rd Korea AI Advertising Awards" }, "works": ["biodance-morning-moon", "maekyung-alerts", "celimax-tuning"], "result": "submitted" },
     { "id": "seoul-intro", "name": { "ko": "서울시 「2026 내가 소개하는 서울」 숏폼 공모전", "en": "Seoul “Introducing My Seoul 2026” Short-form Contest" }, "works": ["home-safe-seoul"], "result": "submitted" },
     { "id": "pipc", "name": { "ko": "개인정보보호위원회 개인정보 보호 숏폼 콘텐츠 공모전", "en": "PIPC Personal Information Protection Short-form Contest" }, "works": ["teoljima"], "result": "submitted" },
