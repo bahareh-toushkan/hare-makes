@@ -96,7 +96,10 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
     .dl-check { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; cursor: pointer; font-weight: 400; }
     .dl-check input { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0; accent-color: var(--accent); }
     .dl-chip { font-size: .8rem; font-weight: 700; padding: 1px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
-    .dl-chip.study, .dl-chip.exam { color: var(--accent); }
+    .dl-chip.study, .dl-chip.exam, .dl-chip.event { color: var(--accent); }
+    .dl-chip.approved { color: var(--ok); }
+    .dl-chip.pending { color: var(--wait); }
+    .dl-chip.rejected { color: var(--muted); }
     .dl-chip.learn { color: var(--work); }
     .dl-chip.hobby { color: var(--ok); }
     .dl-chip.break, .dl-chip.free { color: var(--wait); }
@@ -139,7 +142,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
 
     const KIND: Record<string, string> = {
       wake: 'بیدار شدم', sleep: 'خوابیدم', meal: 'غذا', study: 'درس', break: 'استراحت',
-      hobby: 'سرگرمی', learn: 'یادگیری جدید', exam: 'امتحان', note: 'یادداشت و عکس', free: 'وقت آزاد'
+      hobby: 'سرگرمی', learn: 'یادگیری جدید', exam: 'امتحان', note: 'یادداشت و عکس', free: 'وقت آزاد', event: 'کار مهم'
     };
     const PLAN_KIND: Record<string, string> = { ...KIND, sleep: 'خواب', wake: 'بیداری', note: 'یادداشت' };
     const TIMED = ['study', 'break', 'hobby', 'learn', 'exam'];
@@ -147,7 +150,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
     const QUICK = ['wake', 'meal', 'study', 'break', 'hobby', 'learn', 'exam', 'note', 'sleep'];
     // 플랜 글에서 쓸 수 있는 종류 낱말 (영어 또는 페르시아어)
     const PLAN_WORDS: Record<string, string> = {
-      study: 'study', break: 'break', meal: 'meal', hobby: 'hobby', learn: 'learn', exam: 'exam', sleep: 'sleep', free: 'free',
+      study: 'study', break: 'break', meal: 'meal', hobby: 'hobby', learn: 'learn', exam: 'exam', sleep: 'sleep', free: 'free', event: 'event', 'مهم': 'event',
       'درس': 'study', 'استراحت': 'break', 'غذا': 'meal', 'سرگرمی': 'hobby', 'یادگیری': 'learn', 'امتحان': 'exam', 'خواب': 'sleep', 'آزاد': 'free'
     };
     const ERR: Record<string, string> = {
@@ -155,6 +158,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
       bad_time: 'ساعت درست نیست (آینده یا خیلی قدیمی).', too_long: 'متن خیلی بلند است.', too_large: 'عکس خیلی بزرگ است.',
       bad_photo: 'این فایل عکس نیست.', bad_plan: 'برنامه درست نوشته نشده.', forbidden: 'این کار با این کد مجاز نیست.',
       day_full: 'برای این روز دیگر جا نیست.', already_ended: 'این فعالیت قبلاً تمام شده.', not_found: 'پیدا نشد.',
+      already_decided: 'این درخواست قبلاً جواب گرفته.', bad_request: 'عنوان را بنویس.',
       network: 'اتصال برقرار نشد. اینترنت را بررسی کن و دوباره امتحان کن.', server: 'مشکلی پیش آمد. دوباره امتحان کن.'
     };
 
@@ -185,9 +189,10 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
     type Entry = { id: number; day: string; at: string; endAt: string | null; kind: string; subject: string; note: string; photoUrl: string | null };
     type Block = { id: string; start: string; end: string; kind: string; subject: string; note: string };
     type Plan = { blocks: Block[]; done: string[] };
+    type Req = { id: number; day: string; start: string; end: string; title: string; note: string; status: string };
     const S = {
       token: store.get(KEY) || '', role: '', name: '', today: '', day: '', tab: 'log',
-      entries: [] as Entry[], plans: {} as Record<string, Plan>,
+      entries: [] as Entry[], plans: {} as Record<string, Plan>, requests: [] as Req[],
       form: '' as string, msg: '', busy: false, loaded: false, planDraft: null as string | null
     };
 
@@ -215,7 +220,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
     async function load() {
       const from = addDays(weekStart(S.day || dayOf(Date.now())), -1), to = addDays(from, 7);
       const d = await call('GET', `/days?space=${SPACE}&from=${from}&to=${to}`);
-      S.role = d.role; S.name = d.name; S.today = d.today; S.entries = d.entries; S.plans = d.plans; S.loaded = true;
+      S.role = d.role; S.name = d.name; S.today = d.today; S.entries = d.entries; S.plans = d.plans; S.requests = d.requests || []; S.loaded = true;
       if (!S.day) S.day = d.today;
     }
     async function refresh() {
@@ -367,13 +372,43 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
           <pre dir="rtl"># 2026-12-14
 09:00-10:30 | درس | فیزیک | فصل ۳
 10:30-10:45 | استراحت
-نوع‌ها: درس، استراحت، غذا، سرگرمی، یادگیری، امتحان، خواب، آزاد</pre></div>
+نوع‌ها: درس، استراحت، غذا، سرگرمی، یادگیری، امتحان، خواب، آزاد، مهم</pre></div>
         <form id="f-plan" style="display:grid;gap:12px;margin-block-start:12px">
           <textarea class="plan" id="p-text" spellcheck="false">${esc(S.planDraft ?? planText(S.day))}</textarea>
           <p class="err" role="alert" data-err></p>
           <button class="dl-btn primary">ذخیرهٔ برنامه</button>
         </form>` : (S.msg ? `<p class="err" role="alert">${esc(S.msg)}</p>` : '');
-      return `<h2>برنامهٔ این روز</h2>${list}${editor}`;
+      return `${S.role === 'coach' ? viewPending() : ''}<h2>برنامهٔ این روز</h2>${list}${kid ? viewAsk() : ''}${editor}`;
+    }
+
+    const REQ_STATUS: Record<string, string> = { pending: 'در انتظار تأیید', approved: 'تأیید شد', rejected: 'رد شد' };
+    const reqLine = (r: Req) => `<div class="head"><span><span class="dl-chip ${r.status}">${REQ_STATUS[r.status]}</span> <b>${esc(r.title)}</b>${r.note ? `<br /><span class="muted small">${esc(r.note)}</span>` : ''}</span><span class="time">${fmtHM(r.start)} تا ${fmtHM(r.end)}</span></div>`;
+
+    /** kid: 내일 꼭 넣고 싶은 일정을 요청한다. 승인되면 내일 플랜에 들어간다. */
+    function viewAsk() {
+      const tomorrow = addDays(S.today, 1), mine = S.requests.filter(r => r.day === tomorrow);
+      return `<h2>کار مهم برای فردا</h2>
+        <p class="muted small">اگر فردا (${fmtDay(tomorrow)}) کار مهمی داری، همین امروز اینجا بنویس. بعد از تأیید، به برنامهٔ فردا اضافه می‌شود.</p>
+        ${mine.length ? `<ul class="dl-list">${mine.map(r => `<li class="dl-item">${reqLine(r)}${r.status === 'pending' ? `<div><button type="button" class="dl-btn link small" data-act="req-del" data-id="${r.id}">حذف</button></div>` : ''}</li>`).join('')}</ul>` : ''}
+        <form class="dl-form" id="f-req">
+          <div><label for="r-title">چه کاری؟</label><input id="r-title" maxlength="60" required /></div>
+          <div class="dl-row">
+            <div><label for="r-start">از ساعت</label><input id="r-start" type="time" required /></div>
+            <div><label for="r-end">تا ساعت</label><input id="r-end" type="time" required /></div>
+          </div>
+          <div><label for="r-note">توضیح <span class="muted small">(اختیاری)</span></label><input id="r-note" maxlength="300" /></div>
+          <p class="err" role="alert" data-err></p>
+          <button class="dl-btn primary">فرستادن برای تأیید</button>
+        </form>`;
+    }
+
+    /** coach: 답을 기다리는 요청. 어느 날을 보고 있든 모두 보인다. */
+    function viewPending() {
+      const wait = S.requests.filter(r => r.status === 'pending');
+      if (!wait.length) return '';
+      return `<h2>درخواست‌های در انتظار تأیید</h2>
+        <ul class="dl-list">${wait.map(r => `<li class="dl-item is-now"><div class="small muted">${fmtDay(r.day)}</div>${reqLine(r)}
+          <div class="dl-form" style="padding:0;border:0;margin:0;background:none"><div class="acts"><button type="button" class="dl-btn primary" data-act="req-ok" data-id="${r.id}" ${S.busy ? 'disabled' : ''}>تأیید</button><button type="button" class="dl-btn" data-act="req-no" data-id="${r.id}" ${S.busy ? 'disabled' : ''}>رد</button></div></div></li>`).join('')}</ul>`;
     }
 
     function bars(by: Record<string, number>) {
@@ -416,7 +451,8 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
       // 글을 쓰는 중에는 30초 갱신이 입력을 지우지 않게 한다
       const a = document.activeElement;
       if (a && main.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && (a as HTMLInputElement).type !== 'checkbox' && render.soft) return;
-      const tabs = [['log', 'ثبت'], ['plan', 'برنامه'], ['report', 'گزارش']];
+      const waiting = S.role === 'coach' ? S.requests.filter(r => r.status === 'pending').length : 0;
+      const tabs = [['log', 'ثبت'], ['plan', waiting ? `برنامه (${fa(waiting)})` : 'برنامه'], ['report', 'گزارش']];
       main.innerHTML = `
         <h1>${esc(S.name)}${S.role === 'coach' ? ' <span class="dl-chip learn">نمای مربی</span>' : ''}</h1>
         <div class="dl-day">
@@ -466,6 +502,10 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
           if (photo) await call('PUT', `/photo/${SPACE}/${r.id}`, undefined, photo);
         }, f);
       }
+      if (f.id === 'f-req') {
+        const title = val('r-title'), start = val('r-start'), end = val('r-end'), note = val('r-note');
+        act(() => call('POST', '/request', { space: SPACE, title, start, end, note }), f);
+      }
       if (f.id === 'f-plan') {
         const text = val('p-text');
         act(async () => {
@@ -486,6 +526,8 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
       if (a === 'form') { S.form = S.form === b.dataset.kind ? '' : b.dataset.kind!; S.msg = ''; render(); }
       if (a === 'cancel') { S.form = ''; S.msg = ''; render(); }
       if (a === 'end') act(() => call('POST', '/entry/end', { space: SPACE, id: Number(b.dataset.id) }));
+      if (a === 'req-del') act(() => call('POST', '/request/delete', { space: SPACE, id: Number(b.dataset.id) }));
+      if (a === 'req-ok' || a === 'req-no') act(() => call('POST', '/request/decide', { space: SPACE, id: Number(b.dataset.id), approve: a === 'req-ok' }));
       if (a === 'del' && confirm('این ثبت حذف شود؟')) act(() => call('POST', '/entry/delete', { space: SPACE, id: Number(b.dataset.id) }));
     });
     // 쓰던 플랜 글은 기억해 둔다: 다른 앱에서 복사해 돌아와도 지워지지 않게
@@ -497,7 +539,7 @@ const api = import.meta.env.DEV ? 'http://localhost:8788' : daily.api;   // 로�
 
     // 진행 중인 활동의 시간 표시를 30초마다 갱신하고, 화면으로 돌아오면 새로 받는다
     setInterval(() => { if (S.token && S.loaded && !S.busy && !S.form && document.visibilityState === 'visible') { render.soft = true; render(); render.soft = false; } }, 30000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.token && S.loaded && !S.busy && !S.form && S.planDraft == null) refresh(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.token && S.loaded && !S.busy && !S.form && S.planDraft == null && ![...main.querySelectorAll('#f-req input')].some(i => (i as HTMLInputElement).value)) refresh(); });
 
     if (S.token) refresh(); else render();
   </script>

@@ -7,7 +7,7 @@
 //   ADMIN_TOKEN     비밀값. 관리 도구(scripts/daily.py)만 안다.
 //   ALLOWED_ORIGINS 변수. 이 API를 부를 수 있는 사이트 주소, 쉼표로 구분.
 //
-// 역할: kid(기록하는 사람) = 기록·사진·플랜 체크, coach(플랜 짜는 사람) = 플랜 저장. 둘 다 모든 내용을 읽는다.
+// 역할: kid(기록하는 사람) = 기록·사진·플랜 체크·다음 날 일정 요청, coach(플랜 짜는 사람) = 플랜 저장·요청 승인. 둘 다 모든 내용을 읽는다.
 // 날짜: 이란 시간(UTC+3:30, 서머타임 없음)으로 새벽 4시에 하루가 바뀐다. 00:30에 잔 것은 전날 기록이다.
 
 const TZ_MIN = 210;                // 이란 표준시
@@ -25,7 +25,8 @@ const LOGIN_MAX_FAILS = 8;
 
 const KINDS = ['wake', 'sleep', 'meal', 'study', 'break', 'hobby', 'learn', 'exam', 'note'];
 const TIMED = ['study', 'break', 'hobby', 'learn', 'exam'];        // 시작과 끝이 있는 기록
-const PLAN_KINDS = ['study', 'break', 'meal', 'hobby', 'learn', 'exam', 'sleep', 'free'];
+const PLAN_KINDS = ['study', 'break', 'meal', 'hobby', 'learn', 'exam', 'sleep', 'free', 'event'];   // (변경) event = 승인된 요청 일정
+const MAX_OPEN_REQUESTS = 10;      // 하루에 넣을 수 있는 요청 수
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS spaces (
@@ -36,7 +37,11 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS entries_space_day ON entries (space, day, at)`,
   `CREATE TABLE IF NOT EXISTS plans (space TEXT NOT NULL, day TEXT NOT NULL, blocks TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (space, day))`,
   `CREATE TABLE IF NOT EXISTS checks (space TEXT NOT NULL, day TEXT NOT NULL, block TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (space, day, block))`,
-  `CREATE TABLE IF NOT EXISTS login_fails (space TEXT NOT NULL, ip TEXT NOT NULL, at TEXT NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS login_fails (space TEXT NOT NULL, ip TEXT NOT NULL, at TEXT NOT NULL)`,
+  // (추가) kid가 전날에 넣는 다음 날 일정 요청. coach가 승인하면 그 날 플랜에 칸으로 들어간다.
+  `CREATE TABLE IF NOT EXISTS requests (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, space TEXT NOT NULL, day TEXT NOT NULL, start_hm TEXT NOT NULL, end_hm TEXT NOT NULL,
+     title TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, decided_at TEXT)`
 ];
 let schemaReady = false;
 async function ensureSchema(env) {
@@ -139,10 +144,13 @@ async function days(request, env, url) {
   const from = url.searchParams.get('from'), to = url.searchParams.get('to');
   if (!validDay(from) || !validDay(to) || from > to) throw new HttpError(400, 'bad_request');
   if ((Date.parse(to) - Date.parse(from)) / 86400000 > MAX_RANGE_DAYS) throw new HttpError(400, 'bad_request');
-  const [e, p, c] = await env.DB.batch([
+  const nowMs = Date.now(), today = dayOf(nowMs);
+  const [e, p, c, q] = await env.DB.batch([
     env.DB.prepare('SELECT id, day, at, end_at, kind, subject, note, photo FROM entries WHERE space = ? AND day >= ? AND day <= ? ORDER BY at, id').bind(space, from, to),
     env.DB.prepare('SELECT day, blocks, updated_at FROM plans WHERE space = ? AND day >= ? AND day <= ?').bind(space, from, to),
-    env.DB.prepare('SELECT day, block FROM checks WHERE space = ? AND day >= ? AND day <= ?').bind(space, from, to)
+    env.DB.prepare('SELECT day, block FROM checks WHERE space = ? AND day >= ? AND day <= ?').bind(space, from, to),
+    // (추가) 요청은 보는 주와 상관없이 오늘 이후 것을 모두 준다 (내일이 다음 주일 수 있어서)
+    env.DB.prepare('SELECT id, day, start_hm AS start, end_hm AS "end", title, note, status FROM requests WHERE space = ? AND day >= ? ORDER BY day, start_hm, id').bind(space, today)
   ]);
   const exp = Date.now() + PHOTO_URL_HOURS * 3600000;
   const entries = [];
@@ -153,8 +161,7 @@ async function days(request, env, url) {
   const plans = {};
   for (const r of p.results) plans[r.day] = { blocks: JSON.parse(r.blocks), done: [], updatedAt: r.updated_at };
   for (const r of c.results) if (plans[r.day]) plans[r.day].done.push(r.block);
-  const now = Date.now();
-  return { now: new Date(now).toISOString(), today: dayOf(now), name: row.name, role, entries, plans };
+  return { now: new Date(nowMs).toISOString(), today, name: row.name, role, entries, plans, requests: q.results };
 }
 
 async function photo(request, env, url, space, file) {
@@ -254,6 +261,18 @@ async function check(request, env) {
 }
 
 // ── 플랜 (coach) ─────────────────────────────────────────────────────────────
+/** 블록 id는 내용에서 만든다: 내용이 그대로인 블록은 플랜을 다시 저장해도 체크가 남는다 */
+function setBlockIds(blocks) {
+  const seen = new Set();
+  for (const b of blocks) {
+    let id = `${b.start}-${b.end}-${b.kind}-${b.subject}`;
+    while (seen.has(id)) id += '+';
+    seen.add(id); b.id = id;
+  }
+}
+/** 하루 안에서의 순서: 새벽 4시가 하루의 시작이다 */
+const dayOrder = hm => (Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5)) - DAY_CUT_MIN + 1440) % 1440;
+
 // body.plans = { "2026-12-14": [ { start: "09:00", end: "10:30", kind: "study", subject: "فیزیک", note: "" }, ... ], ... }
 // 그 날짜의 플랜을 통째로 바꾼다. 빈 배열이면 그 날 플랜을 지운다.
 async function putPlans(request, env) {
@@ -266,15 +285,11 @@ async function putPlans(request, env) {
     if (!validDay(day) || !Array.isArray(blocks) || blocks.length > MAX_BLOCKS) throw new HttpError(400, 'bad_plan');
     const clean = blocks.map(b => {
       if (!b || !HM_RE.test(b.start || '') || !HM_RE.test(b.end || '') || !PLAN_KINDS.includes(b.kind)) throw new HttpError(400, 'bad_plan');
-      return { start: b.start, end: b.end, kind: b.kind, subject: text(b.subject, 60), note: text(b.note, 300) };
+      const out = { start: b.start, end: b.end, kind: b.kind, subject: text(b.subject, 60), note: text(b.note, 300) };
+      if (Number.isInteger(b.req) && b.req > 0) out.req = b.req;      // (추가) 승인된 요청에서 온 칸이라는 표시
+      return out;
     });
-    // 블록 id는 내용에서 만든다: 내용이 그대로인 블록은 플랜을 다시 저장해도 체크가 남는다
-    const seen = new Set();
-    for (const b of clean) {
-      let id = `${b.start}-${b.end}-${b.kind}-${b.subject}`;
-      while (seen.has(id)) id += '+';
-      seen.add(id); b.id = id;
-    }
+    setBlockIds(clean);
     if (clean.length) {
       stmts.push(env.DB.prepare(`INSERT INTO plans (space, day, blocks, updated_at) VALUES (?, ?, ?, ?)
                                  ON CONFLICT (space, day) DO UPDATE SET blocks = excluded.blocks, updated_at = excluded.updated_at`).bind(body.space, day, JSON.stringify(clean), now));
@@ -288,6 +303,55 @@ async function putPlans(request, env) {
   }
   await env.DB.batch(stmts);
   return { ok: true, days: input.map(([d]) => d) };
+}
+
+// ── 다음 날 일정 요청 ────────────────────────────────────────────────────────
+// kid가 오늘(전날) 넣는다 → coach가 승인하면 그 날 플랜에 'event' 칸으로 들어가고, 거절하면 아무 일도 없다.
+async function addRequest(request, env) {
+  const body = await request.json().catch(() => ({}));
+  await requireSession(request, env, body.space, ['kid']);
+  if (!HM_RE.test(body.start || '') || !HM_RE.test(body.end || '') || body.start === body.end) throw new HttpError(400, 'bad_time');
+  const title = text(body.title, 60), note = text(body.note, 300);
+  if (!title) throw new HttpError(400, 'bad_request');
+  const now = Date.now(), day = new Date(Date.parse(dayOf(now) + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);   // 언제나 내일
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM requests WHERE space = ? AND day = ?').bind(body.space, day).first();
+  if (n.n >= MAX_OPEN_REQUESTS) throw new HttpError(409, 'day_full');
+  const r = await env.DB.prepare('INSERT INTO requests (space, day, start_hm, end_hm, title, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id')
+    .bind(body.space, day, body.start, body.end, title, note, new Date(now).toISOString()).first();
+  return { ok: true, id: r.id, day };
+}
+
+// kid는 아직 답을 받지 않은 요청만 지울 수 있다
+async function deleteRequest(request, env) {
+  const body = await request.json().catch(() => ({}));
+  await requireSession(request, env, body.space, ['kid']);
+  const r = await env.DB.prepare(`DELETE FROM requests WHERE id = ? AND space = ? AND status = 'pending'`).bind(Number(body.id) || 0, body.space).run();
+  if (!r.meta.changes) throw new HttpError(404, 'not_found');
+  return { ok: true };
+}
+
+async function decideRequest(request, env) {
+  const body = await request.json().catch(() => ({}));
+  await requireSession(request, env, body.space, ['coach']);
+  const row = await env.DB.prepare('SELECT * FROM requests WHERE id = ? AND space = ?').bind(Number(body.id) || 0, body.space).first();
+  if (!row) throw new HttpError(404, 'not_found');
+  if (row.status !== 'pending') throw new HttpError(409, 'already_decided');
+  if (typeof body.approve !== 'boolean') throw new HttpError(400, 'bad_request');
+  const now = new Date().toISOString();
+  const stmts = [env.DB.prepare(`UPDATE requests SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending'`).bind(body.approve ? 'approved' : 'rejected', now, row.id)];
+  if (body.approve) {
+    // 그 날 플랜에 칸을 넣는다. 플랜이 아직 없으면 이 칸 하나로 만든다. 겹치는 칸은 그대로 둔다 (플랜 짜는 사람이 정리).
+    const plan = await env.DB.prepare('SELECT blocks FROM plans WHERE space = ? AND day = ?').bind(body.space, row.day).first();
+    const blocks = plan ? JSON.parse(plan.blocks) : [];
+    if (blocks.length >= MAX_BLOCKS) throw new HttpError(409, 'day_full');
+    blocks.push({ start: row.start_hm, end: row.end_hm, kind: 'event', subject: row.title, note: row.note, req: row.id });
+    blocks.sort((a, b) => dayOrder(a.start) - dayOrder(b.start));
+    setBlockIds(blocks);
+    stmts.push(env.DB.prepare(`INSERT INTO plans (space, day, blocks, updated_at) VALUES (?, ?, ?, ?)
+                               ON CONFLICT (space, day) DO UPDATE SET blocks = excluded.blocks, updated_at = excluded.updated_at`).bind(body.space, row.day, JSON.stringify(blocks), now));
+  }
+  await env.DB.batch(stmts);
+  return { ok: true, status: body.approve ? 'approved' : 'rejected' };
 }
 
 // ── 관리 (scripts/daily.py) ──────────────────────────────────────────────────
@@ -332,6 +396,9 @@ export default {
       if (url.pathname === '/entry/delete' && m === 'POST') return json(await deleteEntry(request, env), 200, cors);
       if (url.pathname === '/check' && m === 'POST') return json(await check(request, env), 200, cors);
       if (url.pathname === '/plans' && m === 'PUT') return json(await putPlans(request, env), 200, cors);
+      if (url.pathname === '/request' && m === 'POST') return json(await addRequest(request, env), 200, cors);
+      if (url.pathname === '/request/delete' && m === 'POST') return json(await deleteRequest(request, env), 200, cors);
+      if (url.pathname === '/request/decide' && m === 'POST') return json(await decideRequest(request, env), 200, cors);
       if (parts[0] === 'photo' && parts.length === 3 && m === 'PUT') return json(await putPhoto(request, env, parts[1], parts[2]), 200, cors);
       if (parts[0] === 'admin') {
         requireAdmin(request, env);
