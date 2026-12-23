@@ -263,6 +263,193 @@
       ]
     },
     {
+      "slug": "worry-shop",
+      "date": "2026-12-11",
+      "durationSec": 55,
+      "aspect": "16:9",
+      "shots": 0,
+      "accent": "#F7931E",
+      "title": {
+        "ko": "걱정 삽니다",
+        "en": "We Buy Worries"
+      },
+      "status": {
+        "ko": "VIVID RE:PLAY AI 영상 창작 공모전 출품작 · 〈위리이야기〉 부문 · 16:9 · 55초",
+        "en": "Entry — VIVID RE:PLAY AI Video Contest · Wiri Story category · 16:9 · 55 s"
+      },
+      "logline": {
+        "ko": "골목 벽돌담 앞, 세 아이가 상자로 가게를 차린다. 간판은 \"걱정 삽니다\". 첫 손님인 할머니가 머리 위에 엉킨 걱정 구름을 달고 오자, 아이들은 돋보기로 들여다본 다음 풍선으로 만들어 돌려준다. 가게를 닫은 뒤에는 한 아이의 걱정이 남는다. 이번에는 두 친구가 곁에 선다.",
+        "en": "In front of a brick wall in an alley, three children open a shop made of cardboard boxes. The sign reads “We Buy Worries.” Their first customer, a grandmother, arrives with a tangled worry cloud over her head; the children study it through a magnifying glass and hand it back as a balloon. After closing time, one of the three has a worry of their own, and this time the other two stay close."
+      },
+      "tools": {
+        "generate": [
+          "VIVID (image · video generation)"
+        ],
+        "edit": []
+      },
+      "links": {
+        "instagram": "",
+        "youtube": ""
+      },
+      "media": {
+        "video": "media/worry-shop/video.mp4",
+        "poster": "media/worry-shop/poster.jpg",
+        "og": "media/worry-shop/og.jpg"
+      },
+      "coverTime": 12,
+      "highlights": [
+        {
+          "label": {
+            "ko": "기획",
+            "en": "Concept"
+          },
+          "text": {
+            "ko": "공모전 과제는 '아이들의 꿈(되고 싶은 직업)'이다. 직업을 고르는 대신 '걱정을 사 주는 가게 사장님'이라는 역할놀이로 풀었다. 어른의 직업이 아니라 아이들이 스스로 지어낸 일이다.",
+            "en": "The brief was “children's dreams — what they want to be.” Instead of picking a profession, the film plays it as make-believe: shopkeepers who buy worries. It's a job the children invented themselves."
+          }
+        },
+        {
+          "label": {
+            "ko": "걱정을 그림으로",
+            "en": "Drawing a worry"
+          },
+          "text": {
+            "ko": "걱정은 대사가 아니라 머리 위에 엉킨 낙서 구름으로 보인다. 저울, 돋보기, 종, 풍선 같은 소꿉놀이 도구가 놓인 가게에서 걱정을 들여다보고 가볍게 만든다.",
+            "en": "A worry is never explained in words; it's a scribbled cloud above someone's head. Play-shop tools — a scale, a magnifying glass, a bell, a balloon — fill the shop where a worry gets looked at and made lighter."
+          }
+        },
+        {
+          "label": {
+            "ko": "IP 가이드",
+            "en": "IP guide"
+          },
+          "text": {
+            "ko": "〈위리이야기〉 가이드에 따라 세 아이는 모든 장면에서 여섯 살 어린이 모습 그대로 나오고, 직업은 어른으로 변하지 않고 역할놀이로만 표현했다. 세 친구의 관계도 그대로다.",
+            "en": "Following the Wiri Story guide, the three children stay six-year-olds in every shot, and the “job” is shown only as role-play, never by turning them into adults. Their friendship is unchanged."
+          }
+        }
+      ],
+      "pipeline": [
+        {
+          "name": {
+            "ko": "생성",
+            "en": "Generation"
+          },
+          "detail": {
+            "ko": "VIVID 생성 도구 (공모전 필수 도구) · 가로 720p",
+            "en": "VIVID's generation tools (required by the contest) · landscape 720p"
+          }
+        },
+        {
+          "name": {
+            "ko": "제출",
+            "en": "Submission"
+          },
+          "detail": {
+            "ko": "VIVID 공모전 페이지에서 출품 · 2026-12-11",
+            "en": "Submitted on the VIVID contest page · 11 Dec 2026"
+          }
+        }
+      ],
+      "featuredPrompt": 0,
+      "prompts": [],
+      "compare": [],
+      "scenes": [
+        {
+          "label": {
+            "ko": "장면 1 · 개업",
+            "en": "Scene 1 · Opening up"
+          },
+          "text": {
+            "ko": "벽돌담 앞에서 세 아이가 상자를 쌓는다.",
+            "en": "Three children stack cardboard boxes in front of a brick wall."
+          },
+          "time": 4.5,
+          "frame": "media/worry-shop/scene-1.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 2 · 걱정 삽니다",
+            "en": "Scene 2 · We Buy Worries"
+          },
+          "text": {
+            "ko": "간판을 건 가게. 저울, 종, 돋보기가 놓였다.",
+            "en": "The shop with its sign up: a scale, a bell and a magnifying glass on the counter."
+          },
+          "time": 12,
+          "frame": "media/worry-shop/scene-2.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 3 · 첫 손님",
+            "en": "Scene 3 · First customer"
+          },
+          "text": {
+            "ko": "할머니의 머리 위에 엉킨 걱정 구름. 아이들이 돋보기로 들여다본다.",
+            "en": "A tangled worry cloud above the grandmother's head; the children study it through the magnifying glass."
+          },
+          "time": 19.5,
+          "frame": "media/worry-shop/scene-3.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 4 · 풍선",
+            "en": "Scene 4 · The balloon"
+          },
+          "text": {
+            "ko": "걱정이 풍선이 되어 할머니 손에 돌아간다.",
+            "en": "The worry goes back to her as a balloon."
+          },
+          "time": 30,
+          "frame": "media/worry-shop/scene-4.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 5 · 우리 차례",
+            "en": "Scene 5 · Our turn"
+          },
+          "text": {
+            "ko": "가게를 닫은 뒤, 한 아이의 머리 위에도 구름이 뜬다.",
+            "en": "After closing, a cloud appears over one of the children too."
+          },
+          "time": 40.5,
+          "frame": "media/worry-shop/scene-5.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 6 · 밤",
+            "en": "Scene 6 · Night"
+          },
+          "text": {
+            "ko": "셋이 손을 잡고 누웠다. 구름이 옅어진다.",
+            "en": "The three lie down holding hands; the cloud fades."
+          },
+          "time": 51,
+          "frame": "media/worry-shop/scene-6.jpg"
+        }
+      ],
+      "notes": [
+        {
+          "heading": {
+            "ko": "권리와 출처",
+            "en": "Rights and sources"
+          },
+          "lines": {
+            "ko": [
+              "〈위리이야기〉 IP(위리, 소라, 후남)의 저작권은 원저작권자에게 있습니다. 공모전 출품과 개인 포트폴리오 소개 목적으로만 올렸습니다.",
+              "화면의 VIVID 표시는 다운로드한 출품작에 들어가는 워터마크입니다.",
+              "공모전 안내: 출품작은 다운로드해 SNS에 공유할 수 있음(VIVID AI 콘텐츠 공모전 IP 사용자 가이드)."
+            ],
+            "en": [
+              "The Wiri Story IP (Wiri, Sora, Hunam) belongs to its original creator. It appears here only as a contest entry and portfolio piece.",
+              "The VIVID mark on screen is the watermark added to downloaded entries.",
+              "Contest guide: entries may be downloaded and shared on social media (VIVID AI Content Contest IP user guide)."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "slug": "biodance-morning-moon",
       "date": "2026-11-30",
       "durationSec": 30,
