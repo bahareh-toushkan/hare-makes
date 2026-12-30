@@ -957,6 +957,257 @@
       "notes": []
     },
     {
+      "slug": "cnc-color-by",
+      "date": "2026-11-11",
+      "durationSec": 30,
+      "aspect": "16:9",
+      "shots": 15,
+      "accent": "#D9768A",
+      "title": {
+        "ko": "Color by ─ 크레딧에 없던 이름",
+        "en": "Color by — The Name Missing from the Credits"
+      },
+      "status": {
+        "ko": "제3회 대한민국 AI광고대상 출품작 · 씨앤씨인터내셔널 과제 · 16:9 · 30초",
+        "en": "Entry — 3rd Korea AI Advertising Awards · C&C International brief · 16:9 · 30 s"
+      },
+      "logline": {
+        "ko": "무대 뒤, 첫 출근길, 결혼식 아침. 세 사람의 결정적인 순간에 영화 크레딧을 붙였다. Directed by Her, Starring Her. 그런데 그날을 완성한 색에는 이름이 없다. \"Color by ______\"만 빈칸으로 남겨 두었다가 마지막에 채우는, 화장품 색을 먼저 읽고 제안하는 B2B 회사 씨앤씨인터내셔널의 30초 광고.",
+        "en": "Backstage, a first commute, a wedding morning: three women’s big moments get film credits — Directed by Her, Starring Her. But the colour that finished each day has no name. “Color by ______” stays blank until the end. A 30-second ad for C&C International, the B2B company that reads and proposes the colours behind cosmetics brands."
+      },
+      "tools": {
+        "generate": [
+          "Google Flow — Nano Banana (keyframes)",
+          "Google Flow — Omni Flash (video)",
+          "Google Gemini TTS (narration)",
+          "vidIQ (music)"
+        ],
+        "edit": [
+          "Claude",
+          "Python",
+          "FFmpeg"
+        ]
+      },
+      "links": {
+        "instagram": "",
+        "youtube": ""
+      },
+      "media": {
+        "video": "media/cnc-color-by/video.mp4",
+        "poster": "media/cnc-color-by/poster.jpg",
+        "og": "media/cnc-color-by/og.jpg"
+      },
+      "coverTime": 23.5,
+      "highlights": [
+        {
+          "label": {
+            "ko": "빈칸 하나",
+            "en": "One blank"
+          },
+          "text": {
+            "ko": "\"뒤에 숨은 회사를 보여 달라\"는 과제를 설명 대신 형식으로 풀었다. 크레딧의 마지막 줄만 30초 동안 비워 두니, 끝에 나오는 회사 이름이 광고가 아니라 답으로 읽힌다.",
+            "en": "The brief — show the company hidden behind the colour — is solved by form, not explanation. Only the last credit line stays blank, so the company name lands as an answer, not an ad."
+          }
+        },
+        {
+          "label": {
+            "ko": "세 가지 색",
+            "en": "Three colours"
+          },
+          "text": {
+            "ko": "딥 베리, 코랄 피치, 로즈 누드 세 색을 정해 인물마다 하나씩 주고, 조명·의상·소품에도 같은 색을 반복했다. 큐레이션 테이블에서 고르는 컬러칩도 이 세 장이다.",
+            "en": "Deep berry, coral peach and rose nude — one per woman, echoed in light, clothes and props. The three chips picked at the curation table are the same three."
+          }
+        },
+        {
+          "label": {
+            "ko": "브리프 그대로",
+            "en": "By the brief"
+          },
+          "text": {
+            "ko": "고객사 패키지와 로고 금지에 맞춰 립스틱 케이스는 한 번도 나오지 않는다. 색은 입술, 안료, 컬러칩, 질감으로만 보이고, 큐레이션과 제형 장면에는 손만 나온다.",
+            "en": "No client packaging allowed, so no lipstick case ever appears. Colour shows only as lips, pigment, chips and texture, and the curation and formula shots show hands only."
+          }
+        },
+        {
+          "label": {
+            "ko": "글자는 편집에서",
+            "en": "Type added in the edit"
+          },
+          "text": {
+            "ko": "크레딧, 슬로건, 로고, AI 고지 문구는 모두 편집에서 얹었다. AI가 글자를 뭉갤 일이 없고, 로고는 제공된 원본 그대로다.",
+            "en": "Credits, slogan, logo and AI notice were all set in the edit, so nothing is garbled and the logo is the supplied original."
+          }
+        }
+      ],
+      "pipeline": [
+        {
+          "name": {
+            "ko": "키프레임",
+            "en": "Keyframes"
+          },
+          "detail": {
+            "ko": "Google Flow · Nano Banana · 인물 세 명을 글로 묘사한 짧은 프롬프트 형식",
+            "en": "Google Flow · Nano Banana · three women described in a short prompt format"
+          }
+        },
+        {
+          "name": {
+            "ko": "영상",
+            "en": "Video"
+          },
+          "detail": {
+            "ko": "Google Flow · Omni Flash · 키프레임을 첫 프레임으로 넣어 720p 6초 생성, 1080p 업스케일",
+            "en": "Google Flow · Omni Flash · keyframe as first frame, 720p 6 s clips upscaled to 1080p"
+          }
+        },
+        {
+          "name": {
+            "ko": "내레이션",
+            "en": "Narration"
+          },
+          "detail": {
+            "ko": "Gemini TTS · 한국어 문장 8개를 장면 시각에 맞춰 배치",
+            "en": "Gemini TTS · eight Korean lines placed on scene timings"
+          }
+        },
+        {
+          "name": {
+            "ko": "음악",
+            "en": "Music"
+          },
+          "detail": {
+            "ko": "vidIQ 음악 생성",
+            "en": "vidIQ music generation"
+          }
+        },
+        {
+          "name": {
+            "ko": "편집·글자",
+            "en": "Edit & type"
+          },
+          "detail": {
+            "ko": "Python + FFmpeg · 15컷 · 영문 크레딧 세리프 + Noto Serif KR · 로고는 제공 원본",
+            "en": "Python + FFmpeg · 15 shots · serif English credits + Noto Serif KR · supplied logo"
+          }
+        }
+      ],
+      "featuredPrompt": 0,
+      "prompts": [],
+      "compare": [],
+      "scenes": [
+        {
+          "label": {
+            "ko": "장면 1 · 무대 뒤",
+            "en": "Scene 1 · Backstage"
+          },
+          "text": {
+            "ko": "\"모든 장면엔 이름이 남습니다.\" — DIRECTED BY Her",
+            "en": "“Every scene leaves a name.” — DIRECTED BY Her"
+          },
+          "time": 1.8,
+          "frame": "media/cnc-color-by/scene-1.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 2 · 출근길",
+            "en": "Scene 2 · First commute"
+          },
+          "text": {
+            "ko": "\"연출도, 주연도, 그녀.\" — STARRING Her",
+            "en": "“Directed by her, starring her.” — STARRING Her"
+          },
+          "time": 4.8,
+          "frame": "media/cnc-color-by/scene-2.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 3 · 결혼식 아침",
+            "en": "Scene 3 · Wedding morning"
+          },
+          "text": {
+            "ko": "\"그런데 오늘을 완성한 이 색은,\" — COLOR BY ______",
+            "en": "“But the colour that finished today,” — COLOR BY ______"
+          },
+          "time": 7.8,
+          "frame": "media/cnc-color-by/scene-3.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 4 · 색 속으로",
+            "en": "Scene 4 · Into the colour"
+          },
+          "text": {
+            "ko": "\"누구의 이름일까요.\"",
+            "en": "“whose name is it?”"
+          },
+          "time": 9.5,
+          "frame": "media/cnc-color-by/scene-4.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 5 · 먼저 읽은 색",
+            "en": "Scene 5 · Read first"
+          },
+          "text": {
+            "ko": "\"유행보다 먼저 읽고,\" — 노을, 실크, 꽃시장에 컬러칩을 대어 본다.",
+            "en": "“Read before the trend,” — colour chips held up to a sunset, silk, a flower market."
+          },
+          "time": 12.6,
+          "frame": "media/cnc-color-by/scene-5.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 6 · 큐레이션",
+            "en": "Scene 6 · Curation"
+          },
+          "text": {
+            "ko": "\"브랜드보다 먼저 제안한 색.\" — Curating tones of beauty",
+            "en": "“proposed before the brand.” — Curating tones of beauty"
+          },
+          "time": 16.8,
+          "frame": "media/cnc-color-by/scene-6.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 7 · 제형",
+            "en": "Scene 7 · Formula"
+          },
+          "text": {
+            "ko": "안료가 파우더, 크림, 글로스로. — Creative Engineering",
+            "en": "Pigment becomes powder, cream, gloss. — Creative Engineering"
+          },
+          "time": 20.6,
+          "frame": "media/cnc-color-by/scene-7.jpg"
+        },
+        {
+          "label": {
+            "ko": "장면 8 · 빈칸이 채워진다",
+            "en": "Scene 8 · The blank fills"
+          },
+          "text": {
+            "ko": "\"매일 바르는 컬러 뒤에,\" — COLOR BY C&C International",
+            "en": "“Behind the colour you wear every day,” — COLOR BY C&C International"
+          },
+          "time": 24.0,
+          "frame": "media/cnc-color-by/scene-8.jpg"
+        },
+        {
+          "label": {
+            "ko": "엔딩",
+            "en": "Ending"
+          },
+          "text": {
+            "ko": "\"씨앤씨인터내셔널.\" Curating tones of beauty & Creative Engineering.",
+            "en": "“C&C International.” Curating tones of beauty & Creative Engineering."
+          },
+          "time": 29.0,
+          "frame": "media/cnc-color-by/scene-9.jpg"
+        }
+      ],
+      "notes": []
+    },
+    {
       "slug": "home-safe-seoul",
       "date": "2026-11-24",
       "durationSec": 60,
