@@ -12,7 +12,7 @@
     "en": "I generate scenes with AI models, then do the editing, subtitles, sound and compositing myself in Python, FFmpeg and OpenCV. Every piece ships with its prompts and pipeline."
   },
 
-  "featured": ["one-more-beat", "il-il-gong", "pureal-breakup"],
+  "featured": ["one-more-beat", "il-il-gong", "cnc-color-by"],
 
   "intro": {
     "ko": [

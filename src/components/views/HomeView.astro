@@ -62,11 +62,12 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
         {featured.map((w, i) => {
           const pv = previewOf(w);
           const c = contestOf(w.slug);
+          const wide = w.ratio.landscape && i === 0;   // 넓은 칸은 첫 작품만 → 세 작품이 한 줄에 들어간다
           return (
-            <li class={`feat reveal ${w.ratio.landscape ? 'wide' : 'tall'}`} style={`--accent:${w.accent ?? 'var(--brand)'};--d:${i * 70}ms`}>
+            <li class={`feat reveal ${wide ? 'wide' : 'tall'}`} style={`--accent:${w.accent ?? 'var(--brand)'};--d:${i * 70}ms`}>
               <a href={href(lang, `/works/${w.slug}/`)}>
                 <div class="feat-media">
-                  <img src={asset(w.ratio.landscape ? w.media.poster : w.thumb)} alt="" width={w.ratio.w} height={w.ratio.h} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
+                  <img src={asset(wide ? w.media.poster : w.thumb)} alt="" width={w.ratio.w} height={w.ratio.h} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
                   {pv && <video muted loop playsinline preload="none" data-src={asset(pv)} aria-hidden="true" tabindex="-1" disablepictureinpicture></video>}
                 </div>
                 <div class="feat-info">
